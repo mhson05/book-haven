@@ -4,12 +4,8 @@ Lớp tài khoản người dùng cơ sở.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - role là chuỗi ('CUSTOMER', 'STAFF', 'ADMIN', 'MANAGER').
 """
 import bcrypt
-import jwt
 from typing import Optional
-from datetime import datetime, timedelta
-
-JWT_SECRET = "bookhaven-super-secret-key-ptit-2026"
-JWT_ALGORITHM = "HS256"
+from datetime import datetime
 
 
 class User:
@@ -65,10 +61,6 @@ class User:
     def created_at(self) -> datetime:
         return self._created_at
 
-    def is_admin(self) -> bool:
-        """Kiểm tra người dùng có quyền quản trị."""
-        return self._role in ("ADMIN", "STAFF", "MANAGER")
-
     # Business Operations from UML
     def verify_password(self, plain_password: str) -> bool:
         """Xác thực mật khẩu plaintext với băm bcrypt."""
@@ -79,14 +71,3 @@ class User:
     def change_password(self, new_password_hash: str) -> None:
         """Cập nhật mã băm mật khẩu mới."""
         self._password_hash = new_password_hash
-
-    def issue_jwt_token(self, expires_delta_hours: int = 24) -> str:
-        """Phát hành phiên đăng nhập Stateless JWT chứa định danh và quyền hạn."""
-        payload = {
-            "sub": str(self._user_id),
-            "username": self._username,
-            "role": self._role,
-            "exp": datetime.utcnow() + timedelta(hours=expires_delta_hours),
-            "iat": datetime.utcnow(),
-        }
-        return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)

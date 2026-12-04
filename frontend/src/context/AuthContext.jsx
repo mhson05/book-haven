@@ -73,6 +73,34 @@ export function AuthProvider({ children }) {
     [showToast]
   );
 
+  const register = useCallback(
+    async (payload) => {
+      try {
+        const res = await authApi.register(payload);
+        setToken(res.access_token);
+        localStorage.setItem('bookhaven_token', res.access_token);
+        localStorage.removeItem('bookhaven_guest_id');
+
+        const me = await authApi.getMe().catch(() => ({
+          user_id: res.user_id,
+          username: res.username,
+          full_name: res.full_name,
+          role: res.role,
+        }));
+
+        setUser(me);
+        localStorage.setItem('bookhaven_user', JSON.stringify(me));
+        setIsAuthModalOpen(false);
+        showToast(`Đăng ký thành công! Chào mừng ${me.full_name || res.username}`, 'success');
+        return me;
+      } catch (err) {
+        showToast(err.message, 'error');
+        throw err;
+      }
+    },
+    [showToast]
+  );
+
   const logout = useCallback(() => {
     setToken(null);
     setUser(null);
@@ -119,6 +147,18 @@ export function AuthProvider({ children }) {
   const openAuthModal = useCallback(() => setIsAuthModalOpen(true), []);
   const closeAuthModal = useCallback(() => setIsAuthModalOpen(false), []);
 
+  const refreshUser = useCallback(async () => {
+    if (!token) return null;
+    try {
+      const me = await authApi.getMe();
+      setUser(me);
+      localStorage.setItem('bookhaven_user', JSON.stringify(me));
+      return me;
+    } catch {
+      return null;
+    }
+  }, [token]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -126,7 +166,9 @@ export function AuthProvider({ children }) {
         user,
         isAdmin: user?.role === 'ADMIN' || adminUser?.role === 'ADMIN',
         login,
+        register,
         logout,
+        refreshUser,
         // Admin Isolated Session
         adminToken,
         adminUser,

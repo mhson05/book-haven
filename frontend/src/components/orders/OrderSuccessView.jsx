@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle, Package, Home, Plane, Truck } from 'lucide-react';
 import { paymentApi, formatVND } from '../../api';
+import { useAuth } from '../../context/AuthContext';
 import UnifiedOrderTrackingModal from './UnifiedOrderTrackingModal';
 
 export default function OrderSuccessView({ orderId, onNavigate }) {
+  const { refreshUser } = useAuth();
   const [order, setOrder] = useState(null);
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
 
@@ -154,6 +156,7 @@ export default function OrderSuccessView({ orderId, onNavigate }) {
           onClose={() => setIsTrackingOpen(false)}
           onDelivered={(id) => {
             paymentApi.getOrderStatus(id).then(setOrder);
+            refreshUser();
           }}
         />
       )}

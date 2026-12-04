@@ -2,7 +2,7 @@
 Thin Web Layer: Payment & Orders Router
 Điều phối HTTP Requests cho Xác nhận thanh toán VietQR, Webhook và Cập nhật trạng thái đơn.
 """
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from ..presentation.controller.PaymentController import PaymentController

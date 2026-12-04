@@ -3,7 +3,6 @@ Application Service: CartService
 Điều phối các nghiệp vụ giỏ hàng của độc giả: xem, thêm, sửa số lượng, xóa và làm rỗng.
 Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả về trực tiếp Domain Entity Cart.
 """
-from typing import Optional
 from ...domain.entities.cart import Cart
 from ...domain.exceptions import EntityNotFoundException, OutOfStockException
 from ...infrastructure.repositories.cart_repository import CartRepository

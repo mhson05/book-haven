@@ -3,7 +3,6 @@ Presentation Dependencies
 Quản lý Dependency Injection (DI) cho các Router của FastAPI.
 """
 
-import os
 from typing import Optional
 
 from fastapi import Depends, Header, HTTPException, status
@@ -78,6 +77,7 @@ def get_checkout_service(
     book_repo: BookRepository = Depends(get_book_repo),
     cart_repo: CartRepository = Depends(get_cart_repo),
     order_repo: OrderRepository = Depends(get_order_repo),
+    user_repo: UserRepository = Depends(get_user_repo),
 ) -> CheckoutService:
     return CheckoutService(
         session=session,
@@ -85,6 +85,7 @@ def get_checkout_service(
         cart_repo=cart_repo,
         order_repo=order_repo,
         vietqr_service=_vietqr_service,
+        user_repo=user_repo,
     )
 
 
@@ -111,16 +112,18 @@ def get_payment_service(
     session: DatabaseSession = Depends(get_db_session),
     order_repo: OrderRepository = Depends(get_order_repo),
     book_repo: BookRepository = Depends(get_book_repo),
+    user_repo: UserRepository = Depends(get_user_repo),
 ) -> PaymentService:
-    return PaymentService(session, order_repo, book_repo)
+    return PaymentService(session, order_repo, book_repo, user_repo)
 
 
 def get_inventory_service(
     session: DatabaseSession = Depends(get_db_session),
     book_repo: BookRepository = Depends(get_book_repo),
     order_repo: OrderRepository = Depends(get_order_repo),
+    user_repo: UserRepository = Depends(get_user_repo),
 ) -> InventoryService:
-    return InventoryService(session, book_repo, order_repo)
+    return InventoryService(session, book_repo, order_repo, user_repo)
 
 
 def get_current_user_optional(
@@ -157,7 +160,7 @@ def get_current_user(
 
 def require_admin(current_user: User = Depends(get_current_user)) -> User:
     """Bắt buộc quyền ADMIN hoặc MANAGER."""
-    if not current_user.is_admin():
+    if current_user.role not in ("ADMIN", "STAFF", "MANAGER"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Chỉ Quản trị viên (ADMIN) mới có quyền truy cập chức năng này.",

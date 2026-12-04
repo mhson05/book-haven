@@ -3,7 +3,7 @@ Domain Entity: Author
 Tác giả tác phẩm sách.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum.
 """
-from typing import Optional, List
+from typing import Optional, List, Any
 from datetime import datetime
 
 
@@ -45,6 +45,3 @@ class Author:
 
     def get_authored_books(self) -> List[Any]:
         return self._books
-
-    def update_biography(self, bio: str) -> None:
-        self._biography = bio

@@ -2,7 +2,7 @@
 Thin Web Layer: Book Catalog Router
 Điều phối HTTP Requests cho Duyệt danh mục sách, Chi tiết sản phẩm và Thể loại.
 """
-from typing import Dict, Any, Optional
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from ..presentation.controller.ProductCatalogController import ProductCatalogController
@@ -17,6 +17,8 @@ def list_books(
     category_id: Optional[str] = Query(None, description="Lọc theo mã thể loại"),
     min_price: Optional[int] = Query(None, description="Giá thấp nhất"),
     max_price: Optional[int] = Query(None, description="Giá cao nhất"),
+    max_weight: Optional[int] = Query(None, description="Trọng lượng tối đa (gram)"),
+    sort: Optional[str] = Query(None, description="Sắp xếp: default | price_asc | price_desc | title_asc"),
     limit: int = Query(500, ge=1, le=1000),
     offset: int = Query(0, ge=0),
     book_repo: BookRepository = Depends(get_book_repo),
@@ -26,10 +28,18 @@ def list_books(
         category_id=category_id,
         min_price=min_price,
         max_price=max_price,
+        max_weight=max_weight,
+        sort=sort,
         limit=limit,
         offset=offset,
     )
-    return {"total": len(books), "books": books}
+    total = controller.count_books(
+        category_id=category_id,
+        min_price=min_price,
+        max_price=max_price,
+        max_weight=max_weight,
+    )
+    return {"total": total, "books": books, "limit": limit, "offset": offset}
 
 
 @router.get("/books/{book_id}")

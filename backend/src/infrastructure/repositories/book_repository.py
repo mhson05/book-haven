@@ -7,6 +7,7 @@ KHÔNG dùng Enum.
 from typing import List, Optional, Dict, Any
 from src.infrastructure.database import DatabaseSession
 from src.domain.entities.book import Book
+from src.domain.entities.category import Category
 from src.domain.entities.stationery import Stationery
 from src.domain.entities.collectible import Collectible
 from src.domain.entities.product import Product
@@ -40,17 +41,15 @@ class BookRepository:
         row = conn.execute(query, (product_id,)).fetchone()
         return dict(row) if row else None
 
-    def get_all_books(
+    def _build_books_filter(
         self,
         category_id: Optional[int] = None,
         min_price: Optional[int] = None,
         max_price: Optional[int] = None,
-        limit: int = 50,
-        offset: int = 0
-    ) -> List[Dict[str, Any]]:
-        conn = self.session.get_connection()
+        max_weight: Optional[int] = None,
+    ):
         conditions = ["p.is_active = 1"]
-        params = []
+        params: List[Any] = []
 
         if category_id:
             conditions.append("p.category_id = ?")
@@ -61,8 +60,56 @@ class BookRepository:
         if max_price is not None:
             conditions.append("p.unit_price <= ?")
             params.append(max_price)
+        if max_weight is not None:
+            conditions.append("p.weight_gram < ?")
+            params.append(max_weight)
 
-        where_clause = " AND ".join(conditions)
+        return " AND ".join(conditions), params
+
+    def count_books(
+        self,
+        category_id: Optional[int] = None,
+        min_price: Optional[int] = None,
+        max_price: Optional[int] = None,
+        max_weight: Optional[int] = None,
+    ) -> int:
+        conn = self.session.get_connection()
+        where_clause, params = self._build_books_filter(
+            category_id=category_id,
+            min_price=min_price,
+            max_price=max_price,
+            max_weight=max_weight,
+        )
+        row = conn.execute(
+            f"SELECT COUNT(*) as total FROM products p WHERE {where_clause};",
+            params,
+        ).fetchone()
+        return int(row["total"]) if row else 0
+
+    def get_all_books(
+        self,
+        category_id: Optional[int] = None,
+        min_price: Optional[int] = None,
+        max_price: Optional[int] = None,
+        max_weight: Optional[int] = None,
+        sort: Optional[str] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> List[Dict[str, Any]]:
+        conn = self.session.get_connection()
+        where_clause, params = self._build_books_filter(
+            category_id=category_id,
+            min_price=min_price,
+            max_price=max_price,
+            max_weight=max_weight,
+        )
+        sort_map = {
+            "price_asc": "p.unit_price ASC, p.product_id ASC",
+            "price_desc": "p.unit_price DESC, p.product_id ASC",
+            "title_asc": "p.name ASC, p.product_id ASC",
+        }
+        order_by = sort_map.get(sort or "", "p.product_id ASC")
+
         query = f"""
         SELECT p.product_id, p.product_id as book_id, p.category_id, p.sku, p.name as title, p.unit_price, p.weight_gram,
                p.stock_on_hand, p.stock_reserved, p.cover_image, p.description,
@@ -83,7 +130,7 @@ class BookRepository:
         LEFT JOIN publishers pub ON b.publisher_id = pub.publisher_id
         LEFT JOIN categories c ON p.category_id = c.category_id
         WHERE {where_clause}
-        ORDER BY p.product_id ASC
+        ORDER BY {order_by}
         LIMIT ? OFFSET ?;
         """
         params.extend([limit, offset])
@@ -266,16 +313,130 @@ class BookRepository:
         """).fetchall()
         return [dict(r) for r in rows]
 
+    def get_category_by_id(self, category_id: int) -> Optional[Category]:
+        conn = self.session.get_connection()
+        row = conn.execute(
+            "SELECT category_id, category_name, description, slug, created_at FROM categories WHERE category_id = ?;",
+            (category_id,),
+        ).fetchone()
+        if not row:
+            return None
+        cat = Category(
+            category_id=row["category_id"],
+            category_name=row["category_name"] or "",
+            description=row["description"] or "",
+            slug=row["slug"] or "",
+        )
+        prod_rows = conn.execute(
+            "SELECT product_id, sku, name, is_active FROM products WHERE category_id = ?;",
+            (category_id,),
+        ).fetchall()
+        for pr in prod_rows:
+            cat.add_product(
+                Book(
+                    product_id=pr["product_id"],
+                    sku=pr["sku"],
+                    name=pr["name"],
+                    category_id=category_id,
+                    is_active=bool(pr["is_active"]),
+                )
+            )
+        return cat
+
+    def get_all_authors(self) -> List[Dict[str, Any]]:
+        conn = self.session.get_connection()
+        rows = conn.execute(
+            "SELECT author_id, author_name, nationality FROM authors ORDER BY author_id ASC;"
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def get_all_publishers(self) -> List[Dict[str, Any]]:
+        conn = self.session.get_connection()
+        rows = conn.execute(
+            "SELECT publisher_id, publisher_name FROM publishers ORDER BY publisher_id ASC;"
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def create_book_product(self, book: Book) -> Book:
+        conn = self.session.get_connection()
+        cur = conn.execute(
+            """
+            INSERT INTO products (
+                category_id, sku, name, unit_price, weight_gram,
+                stock_on_hand, stock_reserved, description, cover_image, is_active
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                book.category_id,
+                book.sku,
+                book.name,
+                book.unit_price,
+                book.weight_gram,
+                book.stock_on_hand,
+                book.stock_reserved,
+                book.description,
+                book.cover_image or "/assets/default_book.jpg",
+                1 if book.is_active else 0,
+            ),
+        )
+        new_id = cur.lastrowid
+        conn.execute(
+            """
+            INSERT INTO books (
+                product_id, isbn13, author_id, publisher_id, publish_year, binding_type
+            ) VALUES (?, ?, ?, ?, ?, ?);
+            """,
+            (
+                new_id,
+                book.isbn13,
+                book.author_id,
+                book.publisher_id,
+                book.publish_year,
+                book.binding_type,
+            ),
+        )
+        book._product_id = new_id
+        return book
+
     def get_inventory_status(self) -> List[Dict[str, Any]]:
         conn = self.session.get_connection()
         query = """
         SELECT p.product_id, p.sku, p.name, p.unit_price, p.weight_gram,
                p.stock_on_hand, p.stock_reserved,
                (p.stock_on_hand - p.stock_reserved) as available_stock,
-               c.category_name
+               c.category_name, b.binding_type
         FROM products p
         LEFT JOIN categories c ON p.category_id = c.category_id
-        ORDER BY p.product_id ASC;
+        LEFT JOIN books b ON p.product_id = b.product_id
+        WHERE p.is_active = 1
+        ORDER BY p.product_id DESC;
         """
         rows = conn.execute(query).fetchall()
         return [dict(r) for r in rows]
+
+    def delete_product(self, product_id: int) -> Dict[str, Any]:
+        """
+        Xóa sản phẩm khỏi hệ thống:
+        - Nếu chưa có lịch sử đơn hàng / giữ chỗ: xóa vĩnh viễn (cascade books, book_embeddings).
+        - Nếu đã có lịch sử đơn hàng / giữ chỗ: ẩn mềm (is_active = 0) để bảo toàn tham chiếu.
+        """
+        conn = self.session.get_connection()
+        conn.execute("DELETE FROM cart_items WHERE product_id = ?;", (product_id,))
+
+        has_orders = conn.execute(
+            "SELECT 1 FROM order_items WHERE product_id = ? LIMIT 1;", (product_id,)
+        ).fetchone()
+        has_reservations = conn.execute(
+            "SELECT 1 FROM stock_reservations WHERE product_id = ? LIMIT 1;",
+            (product_id,),
+        ).fetchone()
+
+        if has_orders or has_reservations:
+            conn.execute(
+                "UPDATE products SET is_active = 0 WHERE product_id = ?;",
+                (product_id,),
+            )
+            return {"mode": "soft", "product_id": product_id}
+
+        conn.execute("DELETE FROM products WHERE product_id = ?;", (product_id,))
+        return {"mode": "hard", "product_id": product_id}

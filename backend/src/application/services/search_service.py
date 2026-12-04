@@ -7,7 +7,7 @@ Tuân thủ chuẩn UML: Trả về Runtime Class SearchResult, không dùng DTO
 import json
 import os
 import unicodedata
-from typing import List, Dict, Any, Optional
+from typing import Dict, Any, Optional
 
 from ...infrastructure.repositories.book_repository import BookRepository
 from ...infrastructure.adapters.sentence_transformer_adapter import SentenceTransformerAdapter

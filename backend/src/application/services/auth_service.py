@@ -87,6 +87,21 @@ class AuthService:
         """
         Đăng ký tài khoản khách hàng mới và trả về Tuple (access_token, user).
         """
+        username = (username or "").strip()
+        email = (email or "").strip()
+        full_name = (full_name or "").strip()
+        phone = phone.strip() if isinstance(phone, str) and phone.strip() else None
+        shipping_address = (shipping_address or "").strip()
+
+        if len(username) < 3:
+            raise DomainException("Tên tài khoản phải có ít nhất 3 ký tự.")
+        if "@" not in email or "." not in email.split("@")[-1]:
+            raise DomainException("Địa chỉ email không hợp lệ.")
+        if not password or len(password) < 6:
+            raise DomainException("Mật khẩu phải có ít nhất 6 ký tự.")
+        if not full_name:
+            raise DomainException("Vui lòng nhập họ và tên.")
+
         existing_username = self.user_repo.get_by_username(username)
         if existing_username:
             raise DomainException(f"Tên tài khoản '{username}' đã được đăng ký.")
@@ -104,7 +119,7 @@ class AuthService:
             full_name=full_name,
             phone=phone,
             role="CUSTOMER",
-            shipping_address=shipping_address or "",
+            shipping_address=shipping_address,
             loyalty_points=0,
         )
         saved_customer = self.user_repo.create_customer(new_customer)

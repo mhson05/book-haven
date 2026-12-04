@@ -3,7 +3,8 @@ Domain Entity: OrderItem
 Dòng sản phẩm chốt mua chính thức - Lưu trữ bản chụp bất biến (Financial Snapshot - BR04).
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - product_kind_snapshot là string ('BOOK', 'STATIONERY', 'COLLECTIBLE').
 """
-from typing import Optional, Dict, Any
+import json
+from typing import Optional
 from datetime import datetime
 
 
@@ -77,9 +78,9 @@ class OrderItem:
         """Thành tiền của dòng đơn hàng theo giá chốt mua = đơn giá lịch sử * số lượng."""
         return self._unit_price_at_purchase * self._quantity
 
-    def get_immutable_snapshot(self) -> Dict[str, Any]:
-        """Xuất thông tin bản chụp bất biến phục vụ kế toán và in hóa đơn VAT."""
-        return {
+    def get_immutable_snapshot(self) -> str:
+        """Xuất thông tin bản chụp bất biến phục vụ kế toán và in hóa đơn VAT (Chuỗi JSON, khớp 100% UML: String)."""
+        data = {
             "product_id": self._product_id,
             "name": self._product_name_snapshot,
             "sku": self._sku_snapshot,
@@ -89,3 +90,4 @@ class OrderItem:
             "weight_gram": self._weight_gram_snapshot,
             "line_subtotal": self.calculate_subtotal(),
         }
+        return json.dumps(data, ensure_ascii=False)

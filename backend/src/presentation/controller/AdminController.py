@@ -25,11 +25,22 @@ class AdminController:
     def get_inventory(self) -> List[Dict[str, Any]]:
         return self.inventory_service.get_inventory_status()
 
+    def get_catalog_meta(self) -> Dict[str, Any]:
+        return self.inventory_service.get_catalog_meta()
+
+    def create_product(self, **kwargs) -> Dict[str, Any]:
+        return self.inventory_service.create_product(**kwargs)
+
+    def delete_product(self, product_id: int) -> Dict[str, Any]:
+        return self.inventory_service.delete_product(int(product_id))
+
     def restock(self, product_id: int, quantity: int) -> Product:
         return self.inventory_service.restock(int(product_id), int(quantity))
 
-    def get_orders(self, limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
-        orders = self.order_repo.get_all_orders(limit=limit, offset=offset)
+    def get_orders(
+        self, status: Optional[str] = None, limit: int = 50, offset: int = 0
+    ) -> List[Dict[str, Any]]:
+        orders = self.order_repo.get_all_orders(status=status, limit=limit, offset=offset)
         for ord_dict in orders:
             if (
                 ord_dict.get("status") == "SHIPPING"
@@ -45,6 +56,9 @@ class AdminController:
                 except Exception:
                     pass
         return orders
+
+    def count_orders(self, status: Optional[str] = None) -> int:
+        return self.order_repo.count_all_orders(status=status)
 
     def dispatch_order(
         self, order_id: int, carrier_name: Optional[str] = None

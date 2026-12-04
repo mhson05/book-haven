@@ -2,9 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { Clock, ShieldCheck, CheckCircle2, ArrowRight, Copy, Check } from 'lucide-react';
 import { paymentApi, formatVND } from '../../api';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 
 export default function PaymentView({ orderId, onNavigate }) {
+  const { refreshUser } = useAuth();
   const { showToast } = useToast();
   const [order, setOrder] = useState(null);
   const [timeLeft, setTimeLeft] = useState(15 * 60); // 15 mins
@@ -67,6 +69,7 @@ export default function PaymentView({ orderId, onNavigate }) {
     if (hasTriggeredSuccess.current) return;
     hasTriggeredSuccess.current = true;
 
+    refreshUser();
     confetti({
       particleCount: 120,
       spread: 70,

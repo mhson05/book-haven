@@ -55,6 +55,22 @@ class RestockWebRequest(BaseModel):
     quantity: int = Field(gt=0)
 
 
+class CreateProductWebRequest(BaseModel):
+    category_id: int
+    sku: str = Field(min_length=2)
+    name: str = Field(min_length=1)
+    unit_price: int = Field(ge=0)
+    weight_gram: int = Field(gt=0)
+    stock_on_hand: int = Field(ge=0, default=10)
+    isbn13: str = Field(min_length=10)
+    publish_year: int = Field(default=2026)
+    binding_type: str = "PAPERBACK"
+    author_id: Optional[int] = None
+    publisher_id: Optional[int] = None
+    description: str = ""
+    cover_image: str = ""
+
+
 class DispatchOrderWebRequest(BaseModel):
     carrier: str = "HANOI_DRONE"
 

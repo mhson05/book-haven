@@ -3,7 +3,7 @@ Domain Entity: Category
 Thể loại & Phân mục sản phẩm trong BookHaven.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum.
 """
-from typing import Optional, List
+from typing import Optional, List, Any
 from datetime import datetime
 
 
@@ -46,6 +46,12 @@ class Category:
     def add_product(self, product) -> None:
         """Gắn sản phẩm vào thể loại."""
         self._products.append(product)
+
+    def remove_product(self, product_id: int) -> None:
+        """Gỡ sản phẩm khỏi danh sách bộ nhớ của thể loại."""
+        self._products = [
+            p for p in self._products if getattr(p, "product_id", None) != product_id
+        ]
 
     def get_active_product_count(self) -> int:
         """Đếm số lượng sản phẩm đang mở bán trong danh mục."""

@@ -3,7 +3,7 @@ Domain Entity: Order
 Đơn hàng chính thức trong hệ thống BookHaven.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - status, payment_method, carrier là chuỗi (string).
 """
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from datetime import datetime
 from src.domain.entities.order_item import OrderItem
 

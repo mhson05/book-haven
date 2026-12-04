@@ -126,15 +126,29 @@ class OrderRepository:
                 orders.append(o)
         return orders
 
+    def _build_orders_status_filter(self, status: Optional[str] = None):
+        if not status:
+            return "", []
+        statuses = [s.strip() for s in status.split(",") if s.strip()]
+        if not statuses:
+            return "", []
+        if len(statuses) == 1:
+            return "WHERE o.status = ?", [statuses[0]]
+        placeholders = ", ".join(["?"] * len(statuses))
+        return f"WHERE o.status IN ({placeholders})", statuses
+
+    def count_all_orders(self, status: Optional[str] = None) -> int:
+        conn = self.session.get_connection()
+        where_clause, params = self._build_orders_status_filter(status)
+        row = conn.execute(
+            f"SELECT COUNT(*) as total FROM orders o {where_clause};",
+            params,
+        ).fetchone()
+        return int(row["total"]) if row else 0
+
     def get_all_orders(self, status: Optional[str] = None, limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
         conn = self.session.get_connection()
-        conditions = []
-        params = []
-        if status:
-            conditions.append("o.status = ?")
-            params.append(status)
-
-        where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        where_clause, params = self._build_orders_status_filter(status)
         query = f"""
         SELECT o.*, u.full_name as customer_name, u.email as customer_email,
                COUNT(oi.order_item_id) as total_items

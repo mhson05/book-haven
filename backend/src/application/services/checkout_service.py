@@ -14,6 +14,7 @@ from ...infrastructure.database import DatabaseSession
 from ...infrastructure.repositories.book_repository import BookRepository
 from ...infrastructure.repositories.cart_repository import CartRepository
 from ...infrastructure.repositories.order_repository import OrderRepository
+from ...infrastructure.repositories.user_repository import UserRepository
 from ...infrastructure.adapters.vietqr_service import VietQRService
 
 
@@ -26,6 +27,7 @@ class CheckoutService:
         order_repo: OrderRepository,
         vietqr_service: VietQRService,
         reservation_ttl_minutes: int = 15,
+        user_repo: Optional[UserRepository] = None,
     ):
         self.session = session
         self.book_repo = book_repo
@@ -33,6 +35,7 @@ class CheckoutService:
         self.order_repo = order_repo
         self.vietqr_service = vietqr_service
         self.reservation_ttl_minutes = reservation_ttl_minutes
+        self.user_repo = user_repo
 
     def checkout(
         self,
@@ -51,6 +54,17 @@ class CheckoutService:
         """
         self.session.begin_transaction()
         try:
+            # Bước 0: Kiểm tra điều kiện đặt hàng của Customer (Customer.can_place_order)
+            effective_address = (shipping_address or "").strip()
+            if self.user_repo is not None:
+                customer = self.user_repo.get_by_id(int(customer_id))
+                if customer is not None and hasattr(customer, "can_place_order"):
+                    if effective_address:
+                        customer._shipping_address = effective_address
+                    if not customer.can_place_order():
+                        raise ValueError("Khách hàng chưa có địa chỉ giao hàng hợp lệ để đặt hàng.")
+                    effective_address = customer.shipping_address.strip()
+
             # Bước 1: Nạp giỏ hàng của khách
             cart = self.cart_repo.get_cart_by_id(int(cart_id))
             if not cart or not cart.items:
@@ -105,38 +119,18 @@ class CheckoutService:
             elif voucher_code and voucher_code.upper() == "FREESHIP":
                 discount_amount = shipping_fee
 
-            final_amount = max(0, subtotal_amount + shipping_fee - discount_amount)
-
             initial_status = (
                 "PENDING_CASH"
                 if str(payment_method).upper() == "COD"
                 else "AWAITING_PAYMENT"
             )
 
-            # Bước 5: Khởi tạo Order & OrderItem
-            order = Order(
-                customer_id=int(customer_id),
-                receiver_name=receiver_name,
-                receiver_phone=receiver_phone,
-                shipping_address=shipping_address,
-                payment_method=str(payment_method).upper(),
-                carrier=carrier_upper,
-                total_amount=subtotal_amount,
-                shipping_fee=shipping_fee,
-                discount_amount=discount_amount,
-                final_amount=final_amount,
-                status=initial_status,
-                items=[],
-            )
-            # Lưu Order trước để nhận auto-increment order_id
-            assigned_order_id = self.order_repo.save_order(order)
-            order._order_id = assigned_order_id
-
+            # Bước 5: Khởi tạo Order & OrderItem, để Domain Entity Order tự tính grand total
             order_items = []
             for item in cart.items:
                 prod = products_map[item.product_id]
                 oi = OrderItem(
-                    order_id=assigned_order_id,
+                    order_id=0,
                     product_id=prod.product_id,
                     product_name_snapshot=prod.name,
                     sku_snapshot=prod.sku,
@@ -147,8 +141,26 @@ class CheckoutService:
                 )
                 order_items.append(oi)
 
-            order._items = order_items
-            self.order_repo.save_order(order)
+            order = Order(
+                customer_id=int(customer_id),
+                receiver_name=receiver_name,
+                receiver_phone=receiver_phone,
+                shipping_address=effective_address or shipping_address,
+                payment_method=str(payment_method).upper(),
+                carrier=carrier_upper,
+                total_amount=subtotal_amount,
+                shipping_fee=shipping_fee,
+                discount_amount=discount_amount,
+                final_amount=0,
+                status=initial_status,
+                items=order_items,
+            )
+            order.calculate_grand_total()
+
+            assigned_order_id = self.order_repo.save_order(order)
+            order._order_id = assigned_order_id
+            for oi in order_items:
+                oi._order_id = assigned_order_id
 
             # Bước 6: Khóa giữ chỗ tồn kho 15 phút (Stock Reservation - BR03)
             expires_at = datetime.utcnow() + timedelta(minutes=self.reservation_ttl_minutes)

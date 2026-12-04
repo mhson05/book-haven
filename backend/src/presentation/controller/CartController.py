@@ -3,7 +3,6 @@ Presentation Tier: CartController
 Bộ điều khiển nghiệp vụ giỏ hàng (Pure OOP).
 Sinh mã từ Visual Paradigm: Không phụ thuộc Framework Web (FastAPI), không dùng DTO.
 """
-from typing import Optional
 from ...domain.entities.cart import Cart
 from ...application.services.cart_service import CartService
 

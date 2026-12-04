@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ShoppingCart, User, ChevronDown, Package, Shield, LogOut } from 'lucide-react';
+import { ShoppingCart, User, ChevronDown, Package, Shield, LogOut, Award } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import MultiModalSearchBar from '../search/MultiModalSearchBar';
@@ -95,14 +95,26 @@ export default function Navbar({
                   <span className="text-xs font-bold text-stone-800 max-w-[100px] truncate hidden sm:inline">
                     {user.full_name || user.username}
                   </span>
+                  {user.role === 'CUSTOMER' && (
+                    <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                      <Award className="w-3 h-3 text-amber-600" />
+                      {user.loyalty_points ?? 0}
+                    </span>
+                  )}
                   <ChevronDown className="w-3 h-3 text-stone-400" />
                 </button>
 
                 {isUserMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-stone-200 shadow-xl py-2 z-50 animate-fadeIn">
+                  <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-stone-200 shadow-xl py-2 z-50 animate-fadeIn">
                     <div className="px-4 py-2 border-b border-stone-100">
                       <p className="text-xs font-bold text-stone-900 truncate">{user.full_name}</p>
                       <p className="text-[10px] text-stone-500 font-medium">@{user.username} • {user.role}</p>
+                      {user.role === 'CUSTOMER' && (
+                        <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
+                          <Award className="w-3.5 h-3.5 text-amber-600" />
+                          <span>{user.loyalty_points ?? 0} điểm thành viên</span>
+                        </div>
+                      )}
                     </div>
 
                     <button

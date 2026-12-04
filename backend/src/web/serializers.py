@@ -3,13 +3,12 @@ Thin Web Layer: Serializers
 Chuyển đổi các Domain Entities và Runtime Objects sang cấu trúc JSON phản hồi cho Client/Frontend.
 Đảm bảo tính tương thích 100% với Frontend React và Test Suite mà không làm vấy bẩn Domain/Controller.
 """
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 from datetime import datetime
 
 from ..domain.entities.cart import Cart
 from ..domain.entities.order import Order
 from ..domain.entities.user import User
-from ..domain.entities.product import Product
 from ..application.services.search_result import SearchResult
 from ..application.services.chatbot_result import ChatbotResult
 

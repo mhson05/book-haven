@@ -44,11 +44,6 @@ class Product(ABC):
         return self._product_id
 
     @property
-    def edition_id(self) -> Optional[int]:
-        """Alias tương thích ngược."""
-        return self._product_id
-
-    @property
     def sku(self) -> str:
         return self._sku
 

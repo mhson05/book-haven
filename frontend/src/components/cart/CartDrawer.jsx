@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, ShoppingBag, ArrowRight } from 'lucide-react';
+import { X, ShoppingBag, ArrowRight, Trash2 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -8,7 +8,7 @@ import CartItemRow from './CartItemRow';
 import DroneWeightGauge from './DroneWeightGauge';
 
 export default function CartDrawer({ onNavigate }) {
-  const { cart, isCartOpen, closeCart, updateQuantity, removeItem } = useCart();
+  const { cart, isCartOpen, isLoading, closeCart, updateQuantity, removeItem, clearCart } = useCart();
   const { user, openAuthModal } = useAuth();
   const { showToast } = useToast();
 
@@ -45,12 +45,26 @@ export default function CartDrawer({ onNavigate }) {
                 Giỏ Hàng Của Bạn ({items.reduce((s, i) => s + i.quantity, 0)})
               </h2>
             </div>
-            <button
-              onClick={closeCart}
-              className="p-1.5 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-2">
+              {!isEmpty && (
+                <button
+                  type="button"
+                  onClick={clearCart}
+                  disabled={isLoading}
+                  title="Xóa toàn bộ giỏ hàng"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold text-stone-500 hover:text-red-600 hover:bg-red-50 transition disabled:opacity-40"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Xóa sạch</span>
+                </button>
+              )}
+              <button
+                onClick={closeCart}
+                className="p-1.5 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
           {/* Cart Items List */}

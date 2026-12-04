@@ -10,7 +10,8 @@ import {
   Plus,
   ChevronDown,
   ChevronUp,
-  BookOpen
+  BookOpen,
+  FileText
 } from 'lucide-react';
 import { catalogApi, formatVND } from '../../api';
 import { useCart } from '../../context/CartContext';
@@ -74,6 +75,9 @@ export default function BookDetailView({ bookId, onNavigate }) {
   }
 
   const isOutOfStock = !selectedEdition || (selectedEdition.available_stock || 0) <= 0;
+  const specs = selectedEdition?.specifications || book?.specifications || {};
+  const productKind = specs.kind || book?.product_kind || 'BOOK';
+  const isBook = productKind === 'BOOK';
 
   const handleQtyMinus = () => {
     if (detailQty > 1) setDetailQty(detailQty - 1);
@@ -140,7 +144,7 @@ export default function BookDetailView({ bookId, onNavigate }) {
           <div className="mt-4 flex items-center gap-4 text-xs text-stone-500">
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Bản quyền 100% NXB</span>
+              <span>{isBook ? 'Bản quyền 100% NXB' : 'Sản phẩm chính hãng 100%'}</span>
             </span>
             <span>•</span>
             <span>Bọc xốp chống va đập</span>
@@ -156,10 +160,22 @@ export default function BookDetailView({ bookId, onNavigate }) {
             <h1 className="font-serif-title text-2xl md:text-3xl font-bold text-stone-900 mb-2 leading-tight">
               {book.title}
             </h1>
-            <p className="text-xs text-stone-500">
-              Tác giả: <strong className="text-stone-800">{book.author_name}</strong> • Nhà xuất bản:{' '}
-              <strong className="text-stone-800">{book.publisher_name}</strong>
-            </p>
+            {productKind === 'STATIONERY' ? (
+              <p className="text-xs text-stone-500">
+                Thương hiệu: <strong className="text-stone-800">{specs.brand || book.publisher_name}</strong> • Chất liệu:{' '}
+                <strong className="text-stone-800">{specs.material || 'Tiêu chuẩn'}</strong>
+              </p>
+            ) : productKind === 'COLLECTIBLE' ? (
+              <p className="text-xs text-stone-500">
+                Xuất xứ: <strong className="text-stone-800">{specs.origin || 'Chính hãng'}</strong> • Chất liệu:{' '}
+                <strong className="text-stone-800">{specs.material || 'Tiêu chuẩn'}</strong>
+              </p>
+            ) : (
+              <p className="text-xs text-stone-500">
+                Tác giả: <strong className="text-stone-800">{book.author_name}</strong> • Nhà xuất bản:{' '}
+                <strong className="text-stone-800">{book.publisher_name}</strong>
+              </p>
+            )}
           </div>
 
           {/* Flash Sale Banner */}
@@ -200,32 +216,50 @@ export default function BookDetailView({ bookId, onNavigate }) {
                     : 'bg-emerald-100 text-emerald-800'
                 }`}
               >
-                {isOutOfStock ? 'Hết hàng' : `Còn ${selectedEdition?.available_stock || 0} cuốn trong kho`}
+                {isOutOfStock
+                  ? 'Hết hàng'
+                  : `Còn ${selectedEdition?.available_stock || 0} ${isBook ? 'cuốn' : 'sản phẩm'} trong kho`}
               </span>
               <span className="text-stone-300">•</span>
               <span className="text-xs text-stone-600 font-medium">
-                Quy cách: {selectedEdition?.binding_type === 'HARDCOVER' ? 'Bìa Cứng' : 'Bìa Mềm'}
+                {productKind === 'STATIONERY'
+                  ? `Màu sắc: ${specs.color || 'Tiêu chuẩn'}`
+                  : productKind === 'COLLECTIBLE'
+                  ? `Kích thước: ${specs.dimensions || 'Tiêu chuẩn'}`
+                  : `Quy cách: ${selectedEdition?.binding_type === 'HARDCOVER' ? 'Bìa Cứng' : 'Bìa Mềm'}`}
               </span>
             </div>
           </div>
 
           {/* Drone Feasibility */}
-          <DroneFeasibility weightGrams={selectedEdition?.weight_grams || 350} />
+          <DroneFeasibility weightGrams={selectedEdition?.weight_gram ?? selectedEdition?.weight_grams ?? 350} />
 
           {/* Specs Table */}
           <SpecsTable book={book} selectedEdition={selectedEdition} />
 
           {/* Description Section with Collapsible Read More */}
           {(() => {
-            const descText = book.description || 'Tuyển tập tác phẩm giá trị kinh điển được xuất bản với quy cách tiêu chuẩn cao.';
+            const isNonBook =
+              book.category_id === 6 ||
+              book.category_id === 7 ||
+              /văn phòng phẩm|phụ kiện|đồ sưu tầm|quà tặng/i.test(book.category_name || '');
+            const descText =
+              book.description ||
+              (isNonBook
+                ? 'Sản phẩm chính hãng được tuyển chọn kỹ lưỡng, đảm bảo chất lượng và độ hoàn thiện cao.'
+                : 'Tuyển tập tác phẩm giá trị kinh điển được xuất bản với quy cách tiêu chuẩn cao.');
             const isLong = descText.length > 260;
             return (
               <div className="p-5 rounded-2xl bg-stone-50 border border-stone-200 text-xs text-stone-700 shadow-sm">
                 <div className="flex items-center gap-2 font-bold uppercase tracking-wider text-[11px] text-stone-900 pb-2.5 border-b border-stone-200/80 mb-3">
                   <div className="w-6 h-6 rounded-lg bg-crimson-100 flex items-center justify-center text-crimson-700 shrink-0">
-                    <BookOpen className="w-3.5 h-3.5" />
+                    {isNonBook ? (
+                      <FileText className="w-3.5 h-3.5" />
+                    ) : (
+                      <BookOpen className="w-3.5 h-3.5" />
+                    )}
                   </div>
-                  <span>Tóm tắt nội dung tác phẩm</span>
+                  <span>{isNonBook ? 'Mô tả chi tiết sản phẩm' : 'Tóm tắt nội dung tác phẩm'}</span>
                 </div>
 
                 <div className="relative">

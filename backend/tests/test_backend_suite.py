@@ -109,6 +109,64 @@ def test_auth_invalid_password():
     assert response.status_code == 401
     assert "không chính xác" in response.json()["detail"]
 
+def test_auth_register_customer():
+    test_username = "test_reg_uc01"
+    test_email = "test_reg_uc01@bookhaven.vn"
+    session = DatabaseSession()
+    conn = session.get_connection()
+    conn.execute("DELETE FROM users WHERE username = ? OR email = ?;", (test_username, test_email))
+
+    try:
+        payload = {
+            "username": test_username,
+            "email": test_email,
+            "password": "secret123",
+            "full_name": "Độc Giả Đăng Ký",
+            "phone": "0901234567",
+            "shipping_address": "123 Nguyễn Trãi, Thanh Xuân, Hà Nội",
+        }
+        res = client.post("/api/auth/register", json=payload)
+        assert res.status_code == 200
+        data = res.json()
+        assert "access_token" in data
+        assert data["username"] == test_username
+        assert data["full_name"] == "Độc Giả Đăng Ký"
+        assert data["role"] == "CUSTOMER"
+
+        # Kiểm tra lưu đồng thời users + customers và băm Bcrypt 12 rounds
+        row = conn.execute(
+            """
+            SELECT u.user_id, u.password_hash, u.role, c.shipping_address, c.loyalty_points
+            FROM users u
+            JOIN customers c ON u.user_id = c.user_id
+            WHERE u.username = ?;
+            """,
+            (test_username,),
+        ).fetchone()
+        assert row is not None
+        assert row["password_hash"].startswith("$2b$12$")
+        assert row["role"] == "CUSTOMER"
+        assert row["shipping_address"] == "123 Nguyễn Trãi, Thanh Xuân, Hà Nội"
+        assert row["loyalty_points"] == 0
+
+        # Kiểm tra trùng username
+        dup_user = client.post("/api/auth/register", json={**payload, "email": "other_uc01@bookhaven.vn"})
+        assert dup_user.status_code == 400
+        assert "đã được đăng ký" in dup_user.json()["detail"]
+
+        # Kiểm tra trùng email
+        dup_email = client.post("/api/auth/register", json={**payload, "username": "other_reg_uc01"})
+        assert dup_email.status_code == 400
+        assert "đã được sử dụng" in dup_email.json()["detail"]
+
+        # Đăng nhập lại bằng tài khoản vừa tạo
+        login_res = client.post("/api/auth/login", json={"username": test_username, "password": "secret123"})
+        assert login_res.status_code == 200
+        assert login_res.json()["username"] == test_username
+    finally:
+        conn.execute("DELETE FROM users WHERE username = ? OR email = ?;", (test_username, test_email))
+        session.close()
+
 
 # ==================== 3. KIỂM THỬ DANH MỤC & ẤN BẢN (CATALOG & EDITIONS) ====================
 def test_catalog_list_and_editions():
@@ -129,6 +187,28 @@ def test_catalog_list_and_editions():
     assert first_ed["unit_price"] > 0
     assert first_ed["weight_gram"] > 0
     assert first_ed["available_stock"] >= 0
+
+def test_product_specifications_polymorphic():
+    conn = DatabaseSession().get_connection()
+    samples = {
+        "BOOK": conn.execute("SELECT b.product_id FROM books b JOIN products p ON p.product_id = b.product_id WHERE p.is_active = 1 LIMIT 1;").fetchone(),
+        "STATIONERY": conn.execute("SELECT s.product_id FROM stationeries s JOIN products p ON p.product_id = s.product_id WHERE p.is_active = 1 LIMIT 1;").fetchone(),
+        "COLLECTIBLE": conn.execute("SELECT c.product_id FROM collectibles c JOIN products p ON p.product_id = c.product_id WHERE p.is_active = 1 LIMIT 1;").fetchone(),
+    }
+    expected_keys = {
+        "BOOK": {"kind", "isbn13", "publish_year", "binding_type"},
+        "STATIONERY": {"kind", "brand", "material", "color"},
+        "COLLECTIBLE": {"kind", "origin", "material", "dimensions"},
+    }
+    for kind, row in samples.items():
+        assert row is not None, f"Missing active sample for {kind}"
+        res = client.get(f"/api/books/{row['product_id']}")
+        assert res.status_code == 200
+        detail = res.json()
+        assert detail["product_kind"] == kind
+        assert detail["specifications"]["kind"] == kind
+        assert expected_keys[kind].issubset(detail["specifications"].keys())
+        assert detail["editions"][0]["specifications"] == detail["specifications"]
 
 def test_categories_list():
     res = client.get("/api/categories")
@@ -556,3 +636,241 @@ def test_chatbot_drone_policy_inquiry():
     assert "reply" in chat_data
     assert any(k in chat_data["reply"].lower() for k in ["drone", "máy bay", "2kg", "60.000"])
     assert len(chat_data["suggested_books"]) == 0
+
+
+# ==================== 12. KIỂM THỬ TÍCH ĐIỂM THÀNH VIÊN (LOYALTY POINTS) ====================
+def test_loyalty_points_earned_on_vietqr_and_cod():
+    import uuid
+
+    unique = uuid.uuid4().hex[:8]
+    reg_res = client.post(
+        "/api/auth/register",
+        json={
+            "username": f"loyalty_{unique}",
+            "password": "password123",
+            "email": f"loyalty_{unique}@bookhaven.vn",
+            "full_name": "Khách Hàng Thân Thiết",
+            "phone": "0912345678",
+            "shipping_address": "Hà Nội",
+        },
+    )
+    assert reg_res.status_code == 200
+    reg_data = reg_res.json()
+    token = reg_data["access_token"]
+    user_id = str(reg_data["user_id"])
+    headers = {"Authorization": f"Bearer {token}", "x-customer-id": user_id}
+
+    me_before = client.get("/api/auth/me", headers=headers)
+    assert me_before.status_code == 200
+    assert me_before.json()["loyalty_points"] == 0
+
+    session = DatabaseSession()
+    cart_repo = CartRepository(session)
+    book_repo = BookRepository(session)
+    sample_eid = _get_sample_edition_id()
+    edition = book_repo.get_edition_by_id(sample_eid)
+    if edition.get_available_stock() < 5:
+        edition.stock_on_hand = max(edition.stock_on_hand, 50)
+        edition.stock_reserved = 0
+        book_repo.update_product_stock(edition)
+
+    add_res = client.post(
+        "/api/cart/items",
+        headers=headers,
+        json={"edition_id": sample_eid, "quantity": 1},
+    )
+    assert add_res.status_code == 200
+    cart_id = str(add_res.json()["cart_id"])
+
+    # 1. Đơn VietQR: chưa cộng điểm trước khi thanh toán
+    vietqr_checkout = client.post(
+        "/api/checkout",
+        headers=headers,
+        json={
+            "cart_id": cart_id,
+            "receiver_name": "Khách Hàng Thân Thiết",
+            "receiver_phone": "0912345678",
+            "shipping_address": "Hà Nội",
+            "payment_method": "VIETQR",
+            "carrier": "GHN_STANDARD",
+        },
+    )
+    assert vietqr_checkout.status_code == 200
+    vietqr_order = vietqr_checkout.json()
+    vietqr_order_id = vietqr_order["order_id"]
+    expected_vietqr_pts = vietqr_order["final_amount"] // 10000
+    assert expected_vietqr_pts > 0
+
+    assert client.get("/api/auth/me", headers=headers).json()["loyalty_points"] == 0
+
+    # Thanh toán VietQR -> cộng điểm
+    pay_res = client.post("/api/payments/confirm", json={"order_id": str(vietqr_order_id)})
+    assert pay_res.status_code == 200
+    assert client.get("/api/auth/me", headers=headers).json()["loyalty_points"] == expected_vietqr_pts
+
+    # Gọi lại confirm_payment và mark_delivered -> KHÔNG cộng trùng điểm
+    assert client.post("/api/payments/confirm", json={"order_id": str(vietqr_order_id)}).status_code == 200
+    assert client.post(f"/api/orders/{vietqr_order_id}/delivered").status_code == 200
+    assert client.get("/api/auth/me", headers=headers).json()["loyalty_points"] == expected_vietqr_pts
+
+    # 2. Đơn COD: chỉ cộng điểm khi giao hàng thành công (mark_delivered)
+    add_cod = client.post(
+        "/api/cart/items",
+        headers=headers,
+        json={"edition_id": sample_eid, "quantity": 1},
+    )
+    assert add_cod.status_code == 200
+    cod_checkout = client.post(
+        "/api/checkout",
+        headers=headers,
+        json={
+            "cart_id": cart_id,
+            "receiver_name": "Khách Hàng Thân Thiết",
+            "receiver_phone": "0912345678",
+            "shipping_address": "Hà Nội",
+            "payment_method": "COD",
+            "carrier": "GHN_STANDARD",
+        },
+    )
+    assert cod_checkout.status_code == 200
+    cod_order = cod_checkout.json()
+    cod_order_id = cod_order["order_id"]
+    expected_cod_pts = cod_order["final_amount"] // 10000
+    assert expected_cod_pts > 0
+
+    assert client.get("/api/auth/me", headers=headers).json()["loyalty_points"] == expected_vietqr_pts
+
+    deliver_cod = client.post(f"/api/orders/{cod_order_id}/delivered")
+    assert deliver_cod.status_code == 200
+    assert (
+        client.get("/api/auth/me", headers=headers).json()["loyalty_points"]
+        == expected_vietqr_pts + expected_cod_pts
+    )
+
+
+# ==================== 13. KIỂM THỬ DOMAIN METHODS (BOOK, CUSTOMER, ORDER) ====================
+def test_domain_methods_book_specs_and_checkout_guards():
+    import uuid
+
+    # 1. Book.is_valid_isbn13() & Book.calculate_book_age() trong GET /api/books/{id}
+    books = client.get("/api/books").json()["books"]
+    book_id = books[0]["book_id"]
+    detail = client.get(f"/api/books/{book_id}").json()
+    specs = detail["specifications"]
+    assert "is_valid_isbn13" in specs
+    assert isinstance(specs["is_valid_isbn13"], bool)
+    assert "book_age_years" in specs
+    assert isinstance(specs["book_age_years"], int)
+    assert specs["book_age_years"] >= 0
+
+    # 2. Customer.can_place_order() chặn khi khách hàng chưa có địa chỉ giao hàng
+    unique = uuid.uuid4().hex[:8]
+    reg_res = client.post(
+        "/api/auth/register",
+        json={
+            "username": f"noaddr_{unique}",
+            "password": "password123",
+            "email": f"noaddr_{unique}@bookhaven.vn",
+            "full_name": "Khách Chưa Có Địa Chỉ",
+            "phone": "0900000001",
+            "shipping_address": "",
+        },
+    )
+    assert reg_res.status_code == 200
+    token = reg_res.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    sample_eid = detail["editions"][0]["edition_id"]
+    cart_res = client.post("/api/cart/items", headers=headers, json={"edition_id": sample_eid, "quantity": 1})
+    assert cart_res.status_code == 200
+    cart_id = cart_res.json()["cart_id"]
+
+    bad_checkout = client.post(
+        "/api/checkout",
+        headers=headers,
+        json={
+            "cart_id": cart_id,
+            "receiver_name": "Khách Chưa Có Địa Chỉ",
+            "receiver_phone": "0900000001",
+            "shipping_address": "   ",
+            "payment_method": "COD",
+            "carrier": "GHN_STANDARD",
+        },
+    )
+    assert bad_checkout.status_code == 400
+
+    # 3. Order.calculate_grand_total() tính tổng chính xác khi địa chỉ hợp lệ
+    ok_checkout = client.post(
+        "/api/checkout",
+        headers=headers,
+        json={
+            "cart_id": cart_id,
+            "receiver_name": "Khách Có Địa Chỉ",
+            "receiver_phone": "0900000001",
+            "shipping_address": "123 Đường Láng, Hà Nội",
+            "payment_method": "COD",
+            "carrier": "GHN_STANDARD",
+            "voucher_code": "BOOKHAVEN10",
+        },
+    )
+    assert ok_checkout.status_code == 200
+    order_data = ok_checkout.json()
+    expected_final = max(
+        0, order_data["total_amount"] + order_data["shipping_fee"] - order_data["discount_amount"]
+    )
+    assert order_data["final_amount"] == expected_final
+
+    # 4. Admin thêm sản phẩm mới vào danh mục (Category.add_product & get_active_product_count)
+    admin_headers = _get_admin_headers()
+    meta_res = client.get("/api/admin/catalog-meta", headers=admin_headers)
+    assert meta_res.status_code == 200
+    meta = meta_res.json()
+    assert len(meta["categories"]) > 0
+    cat_before = meta["categories"][0]
+
+    # ISBN sai định dạng -> 400
+    bad_prod = client.post(
+        "/api/admin/products",
+        headers=admin_headers,
+        json={
+            "category_id": cat_before["category_id"],
+            "sku": f"BAD-SKU-{unique}",
+            "name": "Sách ISBN Lỗi",
+            "unit_price": 100000,
+            "weight_gram": 300,
+            "stock_on_hand": 5,
+            "isbn13": "1234567890123",
+        },
+    )
+    assert bad_prod.status_code == 400
+
+    # Tạo sản phẩm hợp lệ -> 201 và tăng product_count của Category
+    ok_prod = client.post(
+        "/api/admin/products",
+        headers=admin_headers,
+        json={
+            "category_id": cat_before["category_id"],
+            "sku": f"ADMIN-SKU-{unique}",
+            "name": f"Sách Admin Thêm Mới {unique}",
+            "unit_price": 150000,
+            "weight_gram": 400,
+            "stock_on_hand": 12,
+            "isbn13": f"978{int(unique, 16) % 10000000000:010d}",
+            "publish_year": 2026,
+            "binding_type": "PAPERBACK",
+            "author_id": meta["authors"][0]["author_id"] if meta["authors"] else None,
+            "publisher_id": meta["publishers"][0]["publisher_id"] if meta["publishers"] else None,
+            "description": "Sách tạo từ Admin Portal",
+        },
+    )
+    assert ok_prod.status_code == 201
+    created = ok_prod.json()
+    assert created["category_active_product_count"] == cat_before["product_count"] + 1
+
+    cat_res = client.get("/api/categories")
+    assert cat_res.status_code == 200
+    cats = cat_res.json()["categories"]
+    updated_cat = next(c for c in cats if c["category_id"] == cat_before["category_id"])
+    assert updated_cat["product_count"] == created["category_active_product_count"]
+
+

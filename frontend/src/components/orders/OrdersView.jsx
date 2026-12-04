@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Package, Clock, Truck, CheckCircle2, XCircle, ArrowLeft, Plane, Eye } from 'lucide-react';
+import { Package, Clock, Truck, CheckCircle2, XCircle, ArrowLeft, Plane, Eye, Award } from 'lucide-react';
 import { authApi, formatVND } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import UnifiedOrderTrackingModal from './UnifiedOrderTrackingModal';
 
 export default function OrdersView({ onNavigate }) {
-  const { user, openAuthModal } = useAuth();
+  const { user, openAuthModal, refreshUser } = useAuth();
   const { showToast } = useToast();
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -99,8 +99,16 @@ export default function OrdersView({ onNavigate }) {
           <h1 className="font-serif-title font-bold text-2xl text-stone-900">
             Lịch Sử Đơn Mua Của Bạn
           </h1>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Tài khoản: <strong>{user.full_name}</strong> (@{user.username})
+          <p className="text-xs text-stone-500 mt-0.5 flex flex-wrap items-center gap-2">
+            <span>
+              Tài khoản: <strong>{user.full_name}</strong> (@{user.username})
+            </span>
+            {user.role === 'CUSTOMER' && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
+                <Award className="w-3.5 h-3.5 text-amber-600" />
+                <span>{user.loyalty_points ?? 0} điểm thưởng</span>
+              </span>
+            )}
           </p>
         </div>
         <button
@@ -218,11 +226,12 @@ export default function OrdersView({ onNavigate }) {
           initialOrder={activeTrackingOrder}
           onClose={() => setActiveTrackingOrder(null)}
           onDelivered={() => {
-            // Re-fetch orders to reflect delivered state
+            // Re-fetch orders and user profile to reflect delivered state & loyalty points
             authApi
               .getUserOrders()
               .then((data) => setOrders(Array.isArray(data) ? data : (data.orders || [])))
               .catch(console.error);
+            refreshUser();
           }}
         />
       )}

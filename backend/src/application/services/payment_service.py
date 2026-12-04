@@ -13,6 +13,8 @@ from ...domain.exceptions import EntityNotFoundException, InvalidOrderStateExcep
 from ...infrastructure.database import DatabaseSession
 from ...infrastructure.repositories.order_repository import OrderRepository
 from ...infrastructure.repositories.book_repository import BookRepository
+from ...infrastructure.repositories.user_repository import UserRepository
+from .loyalty_helper import award_loyalty_points_for_order
 
 
 class PaymentService:
@@ -21,10 +23,12 @@ class PaymentService:
         session: DatabaseSession,
         order_repo: OrderRepository,
         book_repo: BookRepository,
+        user_repo: Optional[UserRepository] = None,
     ):
         self.session = session
         self.order_repo = order_repo
         self.book_repo = book_repo
+        self.user_repo = user_repo or UserRepository(session)
 
     def confirm_payment(
         self, order_id: int, transaction_code: Optional[str] = None
@@ -79,6 +83,9 @@ class PaymentService:
                 paid_at=datetime.utcnow(),
             )
             self.order_repo.save_payment_record(payment)
+
+            # Tích điểm thưởng thành viên cho khách hàng khi thanh toán thành công
+            award_loyalty_points_for_order(self.user_repo, order)
 
             self.session.commit()
             return order

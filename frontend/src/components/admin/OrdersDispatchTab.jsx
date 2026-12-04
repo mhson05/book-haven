@@ -1,29 +1,45 @@
-import React, { useState, useEffect } from 'react';
-import { Plane, Truck, Check, RefreshCw, Clock, History, AlertCircle, Eye } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Plane, Truck, Check, RefreshCw, Clock, History, AlertCircle, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import { adminApi, formatVND } from '../../api';
 import { useToast } from '../../context/ToastContext';
 import UnifiedOrderTrackingModal from '../orders/UnifiedOrderTrackingModal';
 
+const PAGE_SIZE = 10;
+const ACTIVE_STATUSES = 'PAID,PENDING_CASH,PACKED,SHIPPING,AWAITING_PAYMENT';
+const HISTORY_STATUSES = 'DELIVERED,CANCELLED';
+
 export default function OrdersDispatchTab() {
   const { showToast } = useToast();
   const [orders, setOrders] = useState([]);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [subTab, setSubTab] = useState('active'); // 'active' | 'history'
+  const [statusFilter, setStatusFilter] = useState('');
   const [trackingModalOrder, setTrackingModalOrder] = useState(null);
   const [flyingDrones, setFlyingDrones] = useState({}); // { [orderId]: remainingSeconds }
 
-  const fetchOrders = () => {
+  const effectiveStatus = statusFilter || (subTab === 'active' ? ACTIVE_STATUSES : HISTORY_STATUSES);
+
+  const fetchOrders = useCallback(() => {
     setIsLoading(true);
     adminApi
-      .getOrders()
-      .then((data) => setOrders(data.orders || []))
+      .getOrders({
+        status: effectiveStatus,
+        limit: PAGE_SIZE,
+        offset: (currentPage - 1) * PAGE_SIZE,
+      })
+      .then((data) => {
+        setOrders(data.orders || []);
+        setTotalOrders(data.total ?? (data.orders || []).length);
+      })
       .catch((err) => showToast('Lỗi tải danh sách đơn: ' + err.message, 'error'))
       .finally(() => setIsLoading(false));
-  };
+  }, [effectiveStatus, currentPage, showToast]);
 
   useEffect(() => {
     fetchOrders();
-  }, []);
+  }, [fetchOrders]);
 
   // Bắt đầu hành trình Drone bay và tự động hoàn tất
   const startDroneFlightCountdown = (orderId) => {
@@ -91,12 +107,21 @@ export default function OrdersDispatchTab() {
     }
   };
 
-  // Phân chia 2 danh sách theo trạng thái
-  const activeOrders = orders.filter((o) =>
-    ['PAID', 'PENDING_CASH', 'PACKED', 'SHIPPING', 'AWAITING_PAYMENT'].includes(o.status)
-  );
-  const historyOrders = orders.filter((o) => o.status === 'DELIVERED' || o.status === 'CANCELLED');
-  const displayOrders = subTab === 'active' ? activeOrders : historyOrders;
+  // Dữ liệu đã được lọc theo trạng thái và phân trang trực tiếp trên server
+  const displayOrders = orders;
+  const totalPages = Math.max(1, Math.ceil(totalOrders / PAGE_SIZE));
+  const validPage = Math.min(currentPage, totalPages);
+
+  const handleSwitchSubTab = (nextTab) => {
+    setSubTab(nextTab);
+    setStatusFilter('');
+    setCurrentPage(1);
+  };
+
+  const handleStatusFilterChange = (val) => {
+    setStatusFilter(val);
+    setCurrentPage(1);
+  };
 
   return (
     <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-5 animate-fadeIn">
@@ -121,47 +146,65 @@ export default function OrdersDispatchTab() {
         </button>
       </div>
 
-      {/* Sub-tab Navigation */}
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => setSubTab('active')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
-            subTab === 'active'
-              ? 'bg-stone-900 text-white shadow-sm'
-              : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-          }`}
-        >
-          <Clock className="w-3.5 h-3.5" />
-          <span>Cần Xử Lý</span>
-          {activeOrders.length > 0 && (
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                subTab === 'active' ? 'bg-crimson-600 text-white' : 'bg-crimson-100 text-crimson-800'
-              }`}
-            >
-              {activeOrders.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setSubTab('history')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
-            subTab === 'history'
-              ? 'bg-stone-900 text-white shadow-sm'
-              : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-          }`}
-        >
-          <History className="w-3.5 h-3.5" />
-          <span>Lịch Sử Đơn Hàng</span>
-          <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-              subTab === 'history' ? 'bg-stone-700 text-white' : 'bg-stone-200 text-stone-600'
+      {/* Sub-tab Navigation & Status Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => handleSwitchSubTab('active')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              subTab === 'active'
+                ? 'bg-stone-900 text-white shadow-sm'
+                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
             }`}
           >
-            {historyOrders.length}
-          </span>
-        </button>
+            <Clock className="w-3.5 h-3.5" />
+            <span>Cần Xử Lý</span>
+            {subTab === 'active' && totalOrders > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-crimson-600 text-white">
+                {totalOrders}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => handleSwitchSubTab('history')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              subTab === 'history'
+                ? 'bg-stone-900 text-white shadow-sm'
+                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+            }`}
+          >
+            <History className="w-3.5 h-3.5" />
+            <span>Lịch Sử Đơn Hàng</span>
+            {subTab === 'history' && totalOrders > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-700 text-white">
+                {totalOrders}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => handleStatusFilterChange(e.target.value)}
+          className="bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
+        >
+          <option value="">Tất cả trạng thái ({subTab === 'active' ? 'Cần xử lý' : 'Lịch sử'})</option>
+          {subTab === 'active' ? (
+            <>
+              <option value="PAID">PAID — Đã thanh toán</option>
+              <option value="PENDING_CASH">PENDING_CASH — Chờ thu hộ</option>
+              <option value="PACKED">PACKED — Đã đóng gói</option>
+              <option value="SHIPPING">SHIPPING — Đang giao</option>
+              <option value="AWAITING_PAYMENT">AWAITING_PAYMENT — Chờ chuyển khoản</option>
+            </>
+          ) : (
+            <>
+              <option value="DELIVERED">DELIVERED — Đã hoàn tất</option>
+              <option value="CANCELLED">CANCELLED — Đã hủy</option>
+            </>
+          )}
+        </select>
       </div>
 
       {/* Table Content */}
@@ -388,6 +431,36 @@ export default function OrdersDispatchTab() {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Server-side Pagination Controls */}
+      {totalPages > 1 && (
+        <div className="pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
+          <span>
+            Tổng <strong className="text-stone-800">{totalOrders}</strong> đơn hàng • Trang{' '}
+            <strong className="text-stone-800">{validPage}</strong>/{totalPages}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={validPage <= 1 || isLoading}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-200 bg-white font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 disabled:pointer-events-none transition"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Trước</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={validPage >= totalPages || isLoading}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-200 bg-white font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 disabled:pointer-events-none transition"
+            >
+              <span>Sau</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 

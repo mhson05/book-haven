@@ -4,12 +4,9 @@ Quản lý lưu trữ trạng thái giỏ hàng và danh mục sản phẩm ch�
 Khớp 100% với Hình 4.3, 4.4 và CSDL 17 bảng.
 KHÔNG dùng Enum.
 """
-from typing import Optional, List
-from datetime import datetime
 from src.infrastructure.database import DatabaseSession
 from src.domain.entities.cart import Cart
 from src.domain.entities.cart_item import CartItem
-from src.domain.entities.product import Product
 from src.domain.entities.book import Book
 from src.domain.entities.stationery import Stationery
 from src.domain.entities.collectible import Collectible

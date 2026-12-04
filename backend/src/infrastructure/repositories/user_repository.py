@@ -53,18 +53,35 @@ class UserRepository:
 
     def create_customer(self, customer: Customer) -> Customer:
         conn = self.session.get_connection()
-        cur = conn.execute("""
-            INSERT INTO users (username, password_hash, email, full_name, phone, role)
-            VALUES (?, ?, ?, ?, ?, 'CUSTOMER');
-        """, (customer.username, customer.password_hash, customer.email, customer.full_name, customer.phone))
-        assigned_id = cur.lastrowid
-        customer._user_id = assigned_id
+        manage_tx = not self.session._in_transaction
+        if manage_tx:
+            self.session.begin_transaction()
+        try:
+            cur = conn.execute("""
+                INSERT INTO users (username, password_hash, email, full_name, phone, role)
+                VALUES (?, ?, ?, ?, ?, 'CUSTOMER');
+            """, (customer.username, customer.password_hash, customer.email, customer.full_name, customer.phone))
+            assigned_id = cur.lastrowid
+            customer._user_id = assigned_id
 
-        conn.execute("""
-            INSERT INTO customers (user_id, shipping_address, loyalty_points)
-            VALUES (?, ?, ?);
-        """, (assigned_id, customer.shipping_address, customer.loyalty_points))
-        return customer
+            conn.execute("""
+                INSERT INTO customers (user_id, shipping_address, loyalty_points)
+                VALUES (?, ?, ?);
+            """, (assigned_id, customer.shipping_address, customer.loyalty_points))
+            if manage_tx:
+                self.session.commit()
+            return customer
+        except Exception:
+            if manage_tx:
+                self.session.rollback()
+            raise
+
+    def update_loyalty_points(self, user_id: int, loyalty_points: int) -> None:
+        conn = self.session.get_connection()
+        conn.execute(
+            "UPDATE customers SET loyalty_points = ? WHERE user_id = ?;",
+            (int(loyalty_points), int(user_id)),
+        )
 
     def _to_entity(self, row) -> Union[Customer, Staff, User]:
         role = row["role"]

@@ -10,6 +10,12 @@ export const authApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
     }),
+  register: (payload) =>
+    request('/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
   getMe: () => request('/auth/me'),
   getUserOrders: () => request('/auth/orders'),
 };
@@ -17,7 +23,13 @@ export const authApi = {
 // Catalog API
 export const catalogApi = {
   getBooks: (params = {}) => {
-    const qs = new URLSearchParams(params).toString();
+    const cleanParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, val]) => {
+      if (val !== undefined && val !== null && val !== '') {
+        cleanParams.append(key, String(val));
+      }
+    });
+    const qs = cleanParams.toString();
     return request(`/books${qs ? '?' + qs : ''}`);
   },
   getBookDetail: (id) => request(`/books/${id}`),
@@ -26,11 +38,12 @@ export const catalogApi = {
 
 // Search API
 export const searchApi = {
-  searchKeyword: (q, categoryId, binding) => {
+  searchKeyword: (q, categoryId, binding, limit = 20) => {
     const p = new URLSearchParams();
     if (q) p.append('q', q);
     if (categoryId) p.append('category_id', categoryId);
     if (binding) p.append('binding_type', binding);
+    if (limit) p.append('limit', String(limit));
     return request(`/search/keyword?${p.toString()}`);
   },
   searchSemantic: (query) =>
@@ -66,6 +79,10 @@ export const cartApi = {
     }),
   removeCartItem: (editionId) =>
     request(`/cart/items/${editionId}`, {
+      method: 'DELETE',
+    }),
+  clearCart: () =>
+    request('/cart', {
       method: 'DELETE',
     }),
 };
@@ -115,7 +132,16 @@ export const adminApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ edition_id: editionId, quantity: parseInt(quantity, 10) }),
     }),
-  getOrders: () => request('/admin/orders'),
+  getOrders: (params = {}) => {
+    const cleanParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, val]) => {
+      if (val !== undefined && val !== null && val !== '') {
+        cleanParams.append(key, String(val));
+      }
+    });
+    const qs = cleanParams.toString();
+    return request(`/admin/orders${qs ? '?' + qs : ''}`);
+  },
   dispatchOrder: (orderId, carrier) =>
     request(`/admin/orders/${orderId}/dispatch`, {
       method: 'POST',
@@ -127,4 +153,15 @@ export const adminApi = {
       method: 'POST',
     }),
   getRevenueReport: () => request('/admin/reports/revenue'),
+  getCatalogMeta: () => request('/admin/catalog-meta'),
+  createProduct: (payload) =>
+    request('/admin/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  deleteProduct: (productId) =>
+    request(`/admin/products/${productId}`, {
+      method: 'DELETE',
+    }),
 };

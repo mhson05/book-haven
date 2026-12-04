@@ -81,6 +81,19 @@ export function CartProvider({ children }) {
     [refreshCart, showToast]
   );
 
+  const clearCart = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const data = await cartApi.clearCart();
+      setCart(data);
+      showToast('Đã xóa toàn bộ giỏ hàng', 'info');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [showToast]);
+
   const openCart = useCallback(() => setIsCartOpen(true), []);
   const closeCart = useCallback(() => setIsCartOpen(false), []);
 
@@ -110,6 +123,7 @@ export function CartProvider({ children }) {
         addToCart,
         updateQuantity,
         removeItem,
+        clearCart,
         refreshCart,
       }}
     >

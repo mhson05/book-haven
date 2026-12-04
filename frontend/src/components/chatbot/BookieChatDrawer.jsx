@@ -102,7 +102,7 @@ export default function BookieChatDrawer({ isOpen, onClose, onSelectBook }) {
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 </h3>
                 <p className="text-[10px] text-stone-400">
-                  Tư vấn kho sách thông minh theo chuẩn RAG (BR08)
+                  AI tư vấn chọn sách thông minh
                 </p>
               </div>
             </div>

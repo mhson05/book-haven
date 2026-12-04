@@ -8,8 +8,8 @@ import uuid
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 
+from ...domain.entities.book import Book
 from ...domain.entities.order import Order
-from ...domain.entities.stock_reservation import StockReservation
 from ...domain.entities.product import Product
 from ...domain.exceptions import (
     EntityNotFoundException,
@@ -19,6 +19,8 @@ from ...domain.exceptions import (
 from ...infrastructure.database import DatabaseSession
 from ...infrastructure.repositories.book_repository import BookRepository
 from ...infrastructure.repositories.order_repository import OrderRepository
+from ...infrastructure.repositories.user_repository import UserRepository
+from .loyalty_helper import award_loyalty_points_for_order
 
 
 class InventoryService:
@@ -27,10 +29,82 @@ class InventoryService:
         session: DatabaseSession,
         book_repo: BookRepository,
         order_repo: OrderRepository,
+        user_repo: Optional[UserRepository] = None,
     ):
         self.session = session
         self.book_repo = book_repo
         self.order_repo = order_repo
+        self.user_repo = user_repo or UserRepository(session)
+
+    def get_catalog_meta(self) -> Dict[str, Any]:
+        """Lấy danh sách thể loại, tác giả và nhà xuất bản phục vụ tạo sản phẩm mới."""
+        return {
+            "categories": self.book_repo.get_all_categories(),
+            "authors": self.book_repo.get_all_authors(),
+            "publishers": self.book_repo.get_all_publishers(),
+        }
+
+    def create_product(
+        self,
+        category_id: int,
+        sku: str,
+        name: str,
+        unit_price: int,
+        weight_gram: int,
+        stock_on_hand: int,
+        isbn13: str,
+        publish_year: int = 2026,
+        binding_type: str = "PAPERBACK",
+        author_id: Optional[int] = None,
+        publisher_id: Optional[int] = None,
+        description: str = "",
+        cover_image: str = "",
+    ) -> Dict[str, Any]:
+        """Tạo mới sản phẩm sách và gắn vào danh mục thông qua Category.add_product()."""
+        self.session.begin_transaction()
+        try:
+            category = self.book_repo.get_category_by_id(int(category_id))
+            if not category:
+                raise EntityNotFoundException("Category", str(category_id))
+
+            clean_binding = binding_type.strip().upper()
+            if clean_binding not in ("PAPERBACK", "HARDCOVER"):
+                raise ValueError("Hình thức bìa phải là PAPERBACK hoặc HARDCOVER.")
+
+            book = Book(
+                sku=sku.strip(),
+                name=name.strip(),
+                unit_price=int(unit_price),
+                weight_gram=int(weight_gram),
+                stock_on_hand=int(stock_on_hand),
+                stock_reserved=0,
+                category_id=int(category_id),
+                description=description.strip(),
+                cover_image=cover_image.strip(),
+                is_active=True,
+                isbn13=isbn13.strip(),
+                publish_year=int(publish_year),
+                binding_type=clean_binding,
+                author_id=int(author_id) if author_id else None,
+                publisher_id=int(publisher_id) if publisher_id else None,
+            )
+            if not book.is_valid_isbn13():
+                raise ValueError("Mã ISBN-13 không hợp lệ (cần 13 chữ số bắt đầu bằng 978 hoặc 979).")
+
+            saved_book = self.book_repo.create_book_product(book)
+            category.add_product(saved_book)
+            active_count = category.get_active_product_count()
+
+            self.session.commit()
+            return {
+                "product": saved_book,
+                "category_id": category.category_id,
+                "category_name": category.category_name,
+                "category_active_product_count": active_count,
+            }
+        except Exception as e:
+            self.session.rollback()
+            raise e
 
     def restock(self, product_id: int, quantity: int) -> Product:
         """Thủ kho nhập thêm sản phẩm vào kho (UC12)."""
@@ -180,6 +254,7 @@ class InventoryService:
                     paid_at=datetime.utcnow(),
                 )
                 self.order_repo.save_payment_record(payment)
+                award_loyalty_points_for_order(self.user_repo, order)
 
             self.session.commit()
             return order
@@ -190,6 +265,36 @@ class InventoryService:
     def get_inventory_status(self) -> List[Dict[str, Any]]:
         """Lấy danh sách tất cả sản phẩm và trạng thái tồn kho thực tế / giữ chỗ / khả dụng."""
         return self.book_repo.get_inventory_status()
+
+    def delete_product(self, product_id: int) -> Dict[str, Any]:
+        """Xóa hoặc ngừng kinh doanh sản phẩm khỏi danh mục."""
+        self.session.begin_transaction()
+        try:
+            product = self.book_repo.get_product_by_id(int(product_id))
+            if not product:
+                raise EntityNotFoundException("Product", str(product_id))
+
+            if product.stock_reserved > 0:
+                raise ValueError(
+                    f"Sản phẩm '{product.name}' đang có {product.stock_reserved} cuốn giữ chỗ trong đơn hàng, không thể xóa."
+                )
+
+            res = self.book_repo.delete_product(int(product_id))
+            if product.category_id:
+                category = self.book_repo.get_category_by_id(product.category_id)
+                if category:
+                    category.remove_product(int(product_id))
+
+            self.session.commit()
+            return {
+                "product_id": int(product_id),
+                "name": product.name,
+                "sku": product.sku,
+                "mode": res["mode"],
+            }
+        except Exception as e:
+            self.session.rollback()
+            raise e
 
     def get_revenue_report(self) -> Dict[str, Any]:
         """Báo cáo doanh thu thực thu và top bán chạy (BR06)."""

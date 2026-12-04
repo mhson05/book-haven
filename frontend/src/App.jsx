@@ -20,6 +20,8 @@ import { Bot } from 'lucide-react';
 import { catalogApi, searchApi } from './api';
 import { useToast } from './context/ToastContext';
 
+const PAGE_SIZE = 12;
+
 export default function App() {
   const { showToast } = useToast();
 
@@ -29,6 +31,8 @@ export default function App() {
   // Catalog & Search State
   const [categories, setCategories] = useState([]);
   const [books, setBooks] = useState([]);
+  const [totalBooks, setTotalBooks] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
   const [activeCategory, setActiveCategory] = useState('');
   const [priceFilter, setPriceFilter] = useState({ preset: 'all', min: null, max: null });
   const [onlyDrone, setOnlyDrone] = useState(false);
@@ -38,14 +42,16 @@ export default function App() {
   const [submittedSearch, setSubmittedSearch] = useState({ query: '', mode: 'KEYWORD' });
   const [hasSearched, setHasSearched] = useState(false);
 
-  // Đếm số lượng sách theo thể loại
+  // Đếm số lượng sách theo thể loại từ dữ liệu server (/api/categories)
   const categoryCounts = useMemo(() => {
-    const counts = { all: books.length };
-    books.forEach((b) => {
-      counts[b.category_id] = (counts[b.category_id] || 0) + 1;
+    const counts = { all: 0 };
+    categories.forEach((c) => {
+      const cnt = Number(c.product_count || 0);
+      counts[c.category_id] = cnt;
+      counts.all += cnt;
     });
     return counts;
-  }, [books]);
+  }, [categories]);
 
   const hasActiveFilters = Boolean(
     activeCategory ||
@@ -54,7 +60,23 @@ export default function App() {
     hasSearched
   );
 
+  const handleSelectCategory = (categoryId) => {
+    setActiveCategory(categoryId);
+    setCurrentPage(1);
+    if (hasSearched && submittedSearch.mode === 'KEYWORD' && submittedSearch.query) {
+      searchApi
+        .searchKeyword(submittedSearch.query, categoryId || null, null, 20)
+        .then((res) => {
+          const results = res.results || [];
+          setBooks(results);
+          setTotalBooks(results.length);
+        })
+        .catch((err) => showToast(err.message, 'error'));
+    }
+  };
+
   const handleSelectPricePreset = (preset) => {
+    setCurrentPage(1);
     if (preset === 'under100') {
       setPriceFilter({ preset, min: 0, max: 100000 });
     } else if (preset === '100to200') {
@@ -67,6 +89,7 @@ export default function App() {
   };
 
   const handleApplyCustomPrice = (min, max) => {
+    setCurrentPage(1);
     setPriceFilter({
       preset: 'custom',
       min: min !== null ? min : null,
@@ -75,7 +98,13 @@ export default function App() {
   };
 
   const handleToggleDrone = () => {
+    setCurrentPage(1);
     setOnlyDrone((prev) => !prev);
+  };
+
+  const handleSortChange = (sortVal) => {
+    setCurrentPage(1);
+    setActiveSort(sortVal);
   };
 
   // Chatbot Drawer State
@@ -172,25 +201,38 @@ export default function App() {
     parseRoute();
   }, [parseRoute]);
 
-  // Initial Load: Categories & Books
-  const loadInitialBooks = useCallback(async () => {
+  // Server-side Catalog Loading (lọc, sắp xếp & phân trang trên server)
+  const loadCatalogBooks = useCallback(async () => {
     try {
-      const data = await catalogApi.getBooks({ limit: 500 });
+      const data = await catalogApi.getBooks({
+        category_id: activeCategory || undefined,
+        min_price: priceFilter.min,
+        max_price: priceFilter.max,
+        max_weight: onlyDrone ? 2000 : undefined,
+        sort: activeSort !== 'default' ? activeSort : undefined,
+        limit: PAGE_SIZE,
+        offset: (currentPage - 1) * PAGE_SIZE,
+      });
       setBooks(data.books || []);
+      setTotalBooks(data.total ?? (data.books || []).length);
     } catch (err) {
       console.error('Error loading books:', err);
       showToast('Không thể kết nối đến máy chủ lấy danh mục sách', 'error');
     }
-  }, [showToast]);
+  }, [activeCategory, priceFilter.min, priceFilter.max, onlyDrone, activeSort, currentPage, showToast]);
 
   useEffect(() => {
     catalogApi
       .getCategories()
       .then((data) => setCategories(data.categories || []))
       .catch(console.error);
+  }, []);
 
-    loadInitialBooks();
-  }, [loadInitialBooks]);
+  useEffect(() => {
+    if (!hasSearched) {
+      loadCatalogBooks();
+    }
+  }, [hasSearched, loadCatalogBooks]);
 
   // Smooth scroll to catalog results
   const scrollToResults = () => {
@@ -216,15 +258,16 @@ export default function App() {
         const res = await searchApi.searchSemantic(q);
         results = res.results || [];
       } else {
-        const res = await searchApi.searchKeyword(q, null, null);
+        const res = await searchApi.searchKeyword(q, activeCategory || null, null, 20);
         results = res.results || [];
       }
 
       navigate('catalog');
-      setActiveCategory('');
+      setCurrentPage(1);
       setPriceFilter({ preset: 'all', min: null, max: null });
       setOnlyDrone(false);
       setBooks(results);
+      setTotalBooks(results.length);
       setSubmittedSearch({ query: q, mode: mode });
       setHasSearched(true);
       scrollToResults();
@@ -236,10 +279,13 @@ export default function App() {
   // Image Search Action
   const handleImageMatch = (book) => {
     navigate('catalog');
+    setCurrentPage(1);
     setActiveCategory('');
     setPriceFilter({ preset: 'all', min: null, max: null });
     setOnlyDrone(false);
-    setBooks(book ? [book] : []);
+    const matched = book ? [book] : [];
+    setBooks(matched);
+    setTotalBooks(matched.length);
     setSubmittedSearch({ query: book?.title || 'Ảnh bìa tải lên', mode: 'IMAGE' });
     setHasSearched(true);
     scrollToResults();
@@ -251,10 +297,10 @@ export default function App() {
     setPriceFilter({ preset: 'all', min: null, max: null });
     setOnlyDrone(false);
     setActiveSort('default');
+    setCurrentPage(1);
     setSearchQuery('');
     setSubmittedSearch({ query: '', mode: 'KEYWORD' });
     setHasSearched(false);
-    loadInitialBooks();
   };
 
   // Nếu đang ở cổng Quản Trị: Trả về Khung giao diện Admin độc lập (Ẩn hoàn toàn Navbar khách, giỏ hàng, chatbot)
@@ -302,7 +348,7 @@ export default function App() {
                 categories={categories}
                 categoryCounts={categoryCounts}
                 activeCategory={activeCategory}
-                onSelectCategory={setActiveCategory}
+                onSelectCategory={handleSelectCategory}
                 priceFilter={priceFilter}
                 onSelectPricePreset={handleSelectPricePreset}
                 onApplyCustomPrice={handleApplyCustomPrice}
@@ -314,11 +360,15 @@ export default function App() {
 
               <BookGrid
                 books={books}
+                totalCount={totalBooks}
+                currentPage={currentPage}
+                onPageChange={setCurrentPage}
+                serverPaginated={!hasSearched}
                 activeCategory={activeCategory}
                 priceFilter={priceFilter}
                 onlyDrone={onlyDrone}
                 activeSort={activeSort}
-                onSortChange={setActiveSort}
+                onSortChange={handleSortChange}
                 onSelectBook={(bookId) => navigate('book-detail', { id: bookId })}
                 onResetFilters={resetFilters}
               />

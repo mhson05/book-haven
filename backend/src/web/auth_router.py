@@ -2,7 +2,7 @@
 Thin Web Layer: Auth Router
 Điều phối HTTP Requests cho Xác thực tài khoản, Đăng ký và Hồ sơ người dùng.
 """
-from typing import List, Dict, Any
+from typing import Dict, Any
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 

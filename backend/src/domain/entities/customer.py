@@ -45,6 +45,11 @@ class Customer(User):
         return self._loyalty_points
 
     # Business Operations from UML
+    @staticmethod
+    def calculate_loyalty_points(amount_vnd: int) -> int:
+        """Quy đổi điểm thưởng thành viên: 1 điểm cho mỗi 10.000đ giá trị đơn hàng."""
+        return max(0, int(amount_vnd) // 10000)
+
     def add_loyalty_points(self, points: int) -> None:
         """Tích lũy điểm thưởng thành viên khi đơn hàng thanh toán thành công."""
         if points > 0:

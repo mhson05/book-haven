@@ -3,7 +3,7 @@ Domain Entity: Publisher
 Nhà xuất bản đối tác của BookHaven.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum.
 """
-from typing import Optional, List
+from typing import Optional, List, Any
 from datetime import datetime
 
 
@@ -51,9 +51,3 @@ class Publisher:
 
     def get_published_books(self) -> List[Any]:
         return self._books
-
-    def update_contact_info(self, email: str, phone: str) -> None:
-        if email:
-            self._contact_email = email
-        if phone:
-            self._phone = phone

@@ -93,6 +93,7 @@ class Book(Product):
             "author_id": self._author_id,
             "publisher_id": self._publisher_id,
             "book_age_years": self.calculate_book_age(),
+            "is_valid_isbn13": self.is_valid_isbn13(),
         }
 
     def build_search_document(self) -> str:

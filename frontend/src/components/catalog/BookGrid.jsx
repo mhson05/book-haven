@@ -6,6 +6,10 @@ const PAGE_SIZE = 12;
 
 export default function BookGrid({
   books = [],
+  totalCount,
+  currentPage: controlledPage,
+  onPageChange: controlledOnPageChange,
+  serverPaginated = false,
   activeCategory,
   priceFilter,
   onlyDrone = false,
@@ -14,10 +18,12 @@ export default function BookGrid({
   onSelectBook,
   onResetFilters,
 }) {
-  const [currentPage, setCurrentPage] = useState(1);
+  const [localPage, setLocalPage] = useState(1);
 
-  // 1. Lọc và sắp xếp sách
+  // 1. Lọc và sắp xếp sách (chỉ chạy client-side khi ở chế độ tìm kiếm cục bộ)
   const filteredBooks = useMemo(() => {
+    if (serverPaginated) return books;
+
     let result = [...books];
 
     // Lọc theo thể loại
@@ -53,23 +59,31 @@ export default function BookGrid({
     }
 
     return result;
-  }, [books, activeCategory, priceFilter, onlyDrone, activeSort]);
+  }, [books, serverPaginated, activeCategory, priceFilter, onlyDrone, activeSort]);
 
-  // Tự động reset về trang 1 khi đổi bộ lọc
+  // Tự động reset về trang 1 khi đổi bộ lọc (chế độ local)
   useEffect(() => {
-    setCurrentPage(1);
-  }, [activeCategory, priceFilter, onlyDrone, activeSort, books.length]);
+    if (!serverPaginated) {
+      setLocalPage(1);
+    }
+  }, [serverPaginated, activeCategory, priceFilter, onlyDrone, activeSort, books.length]);
 
   // 2. Tính toán phân trang động (Dynamic Pagination)
-  const totalPages = Math.max(1, Math.ceil(filteredBooks.length / PAGE_SIZE));
-  const validPage = Math.min(currentPage, totalPages);
+  const totalItems = serverPaginated ? (totalCount ?? books.length) : filteredBooks.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const activePage = serverPaginated ? (controlledPage || 1) : localPage;
+  const validPage = Math.min(activePage, totalPages);
   const startIndex = (validPage - 1) * PAGE_SIZE;
-  const endIndex = Math.min(startIndex + PAGE_SIZE, filteredBooks.length);
-  const paginatedBooks = filteredBooks.slice(startIndex, endIndex);
+  const endIndex = Math.min(startIndex + PAGE_SIZE, totalItems);
+  const paginatedBooks = serverPaginated ? books : filteredBooks.slice(startIndex, endIndex);
 
   const handlePageChange = (newPage) => {
     if (newPage >= 1 && newPage <= totalPages && newPage !== validPage) {
-      setCurrentPage(newPage);
+      if (serverPaginated && controlledOnPageChange) {
+        controlledOnPageChange(newPage);
+      } else {
+        setLocalPage(newPage);
+      }
       const gridElem = document.getElementById('books-grid');
       if (gridElem) {
         gridElem.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -98,7 +112,7 @@ export default function BookGrid({
         <div className="flex items-center gap-2">
           <h2 className="font-serif-title font-bold text-xl text-stone-900">Danh Mục Ấn Phẩm Tuyển Chọn</h2>
           <span className="px-2.5 py-0.5 rounded-full bg-stone-200 text-stone-700 text-xs font-bold">
-            {filteredBooks.length} cuốn
+            {totalItems} cuốn
           </span>
           {totalPages > 1 && (
             <span className="text-xs text-stone-400 font-medium">
@@ -124,7 +138,7 @@ export default function BookGrid({
       </div>
 
       {/* Books Grid */}
-      {filteredBooks.length === 0 ? (
+      {totalItems === 0 ? (
         <div className="py-20 text-center text-stone-400 bg-white rounded-3xl border border-stone-200 shadow-sm">
           <span className="text-5xl block mb-3">📚</span>
           <p className="text-sm font-semibold text-stone-700">Không tìm thấy tác phẩm nào phù hợp với bộ lọc hiện tại</p>
@@ -150,7 +164,7 @@ export default function BookGrid({
               <div className="text-xs text-stone-500 font-medium">
                 Hiển thị <span className="font-bold text-stone-800">{startIndex + 1}</span> -{' '}
                 <span className="font-bold text-stone-800">{endIndex}</span> trên{' '}
-                <span className="font-bold text-stone-800">{filteredBooks.length}</span> cuốn (Trang{' '}
+                <span className="font-bold text-stone-800">{totalItems}</span> cuốn (Trang{' '}
                 <span className="font-bold text-stone-800">{validPage}</span>/{totalPages})
               </div>
 
