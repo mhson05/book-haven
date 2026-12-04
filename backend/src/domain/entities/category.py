@@ -3,6 +3,7 @@ Domain Entity: Category
 Thể loại & Phân mục sản phẩm trong BookHaven.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum.
 """
+
 from typing import Optional, List, Any
 from datetime import datetime
 

@@ -1,6 +1,7 @@
 """
 Helper dùng chung cho nghiệp vụ tích lũy điểm thưởng thành viên (Loyalty Points).
 """
+
 from ...domain.entities.customer import Customer
 from ...domain.entities.order import Order
 from ...infrastructure.repositories.user_repository import UserRepository

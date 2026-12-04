@@ -3,10 +3,11 @@ Application Service: CartService
 Điều phối các nghiệp vụ giỏ hàng của độc giả: xem, thêm, sửa số lượng, xóa và làm rỗng.
 Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả về trực tiếp Domain Entity Cart.
 """
+
 from ...domain.entities.cart import Cart
 from ...domain.exceptions import EntityNotFoundException, OutOfStockException
-from ...infrastructure.repositories.cart_repository import CartRepository
 from ...infrastructure.repositories.book_repository import BookRepository
+from ...infrastructure.repositories.cart_repository import CartRepository
 
 
 class CartService:
@@ -58,7 +59,9 @@ class CartService:
 
         found_item = None
         for item in cart.items:
-            if item.product_id == int(product_id) or str(item.cart_item_id) == str(product_id):
+            if item.product_id == int(product_id) or str(item.cart_item_id) == str(
+                product_id
+            ):
                 found_item = item
                 break
 

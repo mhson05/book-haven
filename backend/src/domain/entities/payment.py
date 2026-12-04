@@ -3,6 +3,7 @@ Domain Entity: Payment
 Chứng từ ghi nhận dòng tiền thanh toán đơn hàng (VietQR / COD).
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - payment_method, status là chuỗi (string).
 """
+
 from typing import Optional
 from datetime import datetime
 

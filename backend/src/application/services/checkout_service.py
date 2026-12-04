@@ -3,19 +3,20 @@ Application Service: CheckoutService
 Điều phối quy trình Đặt hàng và Checkout 10 bước bọc trong ranh giới Transaction CSDL.
 Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả về trực tiếp Domain Entity Order.
 """
+
 from datetime import datetime, timedelta
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional
 
 from ...domain.entities.order import Order
 from ...domain.entities.order_item import OrderItem
 from ...domain.entities.stock_reservation import StockReservation
-from ...domain.exceptions import OutOfStockException, DroneOverweightException
+from ...domain.exceptions import DroneOverweightException, OutOfStockException
+from ...infrastructure.adapters.vietqr_service import VietQRService
 from ...infrastructure.database import DatabaseSession
 from ...infrastructure.repositories.book_repository import BookRepository
 from ...infrastructure.repositories.cart_repository import CartRepository
 from ...infrastructure.repositories.order_repository import OrderRepository
 from ...infrastructure.repositories.user_repository import UserRepository
-from ...infrastructure.adapters.vietqr_service import VietQRService
 
 
 class CheckoutService:
@@ -62,7 +63,9 @@ class CheckoutService:
                     if effective_address:
                         customer._shipping_address = effective_address
                     if not customer.can_place_order():
-                        raise ValueError("Khách hàng chưa có địa chỉ giao hàng hợp lệ để đặt hàng.")
+                        raise ValueError(
+                            "Khách hàng chưa có địa chỉ giao hàng hợp lệ để đặt hàng."
+                        )
                     effective_address = customer.shipping_address.strip()
 
             # Bước 1: Nạp giỏ hàng của khách
@@ -86,7 +89,9 @@ class CheckoutService:
                 products_map[pid] = prod
 
             # Bước 4: Tính tổng trọng lượng gram & Kiểm tra tải trọng Drone (BR05)
-            total_pkg_weight_grams = cart.calculate_total_weight() + 150  # 150g màng xốp + hộp
+            total_pkg_weight_grams = (
+                cart.calculate_total_weight() + 150
+            )  # 150g màng xốp + hộp
             carrier_upper = str(carrier or "GHN").upper()
 
             # Ràng buộc Drone tải trọng tối đa 2000g
@@ -163,7 +168,9 @@ class CheckoutService:
                 oi._order_id = assigned_order_id
 
             # Bước 6: Khóa giữ chỗ tồn kho 15 phút (Stock Reservation - BR03)
-            expires_at = datetime.utcnow() + timedelta(minutes=self.reservation_ttl_minutes)
+            expires_at = datetime.utcnow() + timedelta(
+                minutes=self.reservation_ttl_minutes
+            )
             for item in cart.items:
                 prod = products_map[item.product_id]
                 prod.reserve_stock(item.quantity)

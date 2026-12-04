@@ -3,6 +3,7 @@ Application Tier Runtime Class: ChatbotResult
 Đóng gói kết quả phản hồi của Trợ lý ảo AI Bookie (RAG Chatbot).
 Tương tự lớp SearchResult trong thiết kế UML chuẩn của Visual Paradigm.
 """
+
 from typing import List, Dict, Any
 
 

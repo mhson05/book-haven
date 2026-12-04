@@ -3,14 +3,16 @@ Application Service: AuthService
 Quản lý xác thực người dùng, băm mật khẩu Bcrypt, phát hành & kiểm tra JSON Web Token (JWT).
 Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả về Tuple (token, user) và Domain Entity User.
 """
+
 import os
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, Optional, Tuple
+
 import bcrypt
 import jwt
-from datetime import datetime, timezone, timedelta
-from typing import Optional, Dict, Any, Tuple
 
-from ...domain.entities.user import User
 from ...domain.entities.customer import Customer
+from ...domain.entities.user import User
 from ...domain.exceptions import DomainException, EntityNotFoundException
 from ...infrastructure.repositories.user_repository import UserRepository
 

@@ -3,6 +3,7 @@ Domain Entity: Book
 Lớp con kế thừa từ Product đại diện cho sách in (250 đầu sách Fahasa).
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - binding_type là string ('Paperback', 'Hardcover').
 """
+
 from typing import Dict, Any, Optional
 from datetime import datetime
 from src.domain.entities.product import Product
@@ -82,7 +83,9 @@ class Book(Product):
 
     # Overridden Polymorphic Operations
     def is_searchable(self) -> bool:
-        return self._is_active and self.get_available_stock() > 0 and len(self._isbn13) > 0
+        return (
+            self._is_active and self.get_available_stock() > 0 and len(self._isbn13) > 0
+        )
 
     def get_specifications(self) -> Dict[str, Any]:
         return {

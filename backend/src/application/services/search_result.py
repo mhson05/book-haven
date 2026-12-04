@@ -3,6 +3,7 @@ Application Tier Runtime Class: SearchResult
 Đóng gói danh sách kết quả tìm kiếm đa phương thức (SQL, Semantic Vector, dHash).
 Khớp 100% với lớp SearchResult của bạn NhiCT và giáo trình thầy Quế.
 """
+
 from typing import List, Dict, Any
 
 

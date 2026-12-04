@@ -3,6 +3,7 @@ Domain Entity: OrderItem
 Dòng sản phẩm chốt mua chính thức - Lưu trữ bản chụp bất biến (Financial Snapshot - BR04).
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - product_kind_snapshot là string ('BOOK', 'STATIONERY', 'COLLECTIBLE').
 """
+
 import json
 from typing import Optional
 from datetime import datetime
@@ -11,7 +12,7 @@ from datetime import datetime
 class OrderItem:
     def __init__(
         self,
-        order_item_id: Optional[int] = None,
+        order_item_id: int | None = None,
         order_id: Optional[int] = None,
         product_id: int = 0,
         product_name_snapshot: str = "",
@@ -20,7 +21,7 @@ class OrderItem:
         unit_price_at_purchase: int = 0,
         quantity: int = 1,
         weight_gram_snapshot: int = 0,
-        created_at: Optional[datetime] = None,
+        created_at: datetime | None = None,
     ):
         self._order_item_id = order_item_id
         self._order_id = order_id

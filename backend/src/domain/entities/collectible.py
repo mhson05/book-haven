@@ -3,8 +3,10 @@ Domain Entity: Collectible
 Lớp con kế thừa từ Product đại diện cho đồ sưu tầm / Manga Anime Merchandise (20 mặt hàng).
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - origin, material, dimensions là chuỗi (string).
 """
-from typing import Dict, Any, Optional
+
 from datetime import datetime
+from typing import Any, Dict, Optional
+
 from src.domain.entities.product import Product
 
 

@@ -3,8 +3,10 @@ Domain Entity: Order
 Đơn hàng chính thức trong hệ thống BookHaven.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - status, payment_method, carrier là chuỗi (string).
 """
-from typing import Optional, List
+
 from datetime import datetime
+from typing import List, Optional
+
 from src.domain.entities.order_item import OrderItem
 
 
@@ -137,9 +139,15 @@ class Order:
     # Business Operations from UML
     def calculate_grand_total(self) -> int:
         """Tổng thanh toán cuối cùng = Tổng tiền hàng + Phí vận chuyển - Giảm giá."""
-        subtotal = sum(item.calculate_subtotal() for item in self._items) if self._items else self._total_amount
+        subtotal = (
+            sum(item.calculate_subtotal() for item in self._items)
+            if self._items
+            else self._total_amount
+        )
         self._total_amount = subtotal
-        self._final_amount = max(0, subtotal + self._shipping_fee - self._discount_amount)
+        self._final_amount = max(
+            0, subtotal + self._shipping_fee - self._discount_amount
+        )
         return self._final_amount
 
     def calculate_total_weight(self) -> int:
@@ -156,13 +164,20 @@ class Order:
             raise ValueError(f"Trạng thái {new_status} không hợp lệ trong hệ thống")
         allowed = self.TRANSITIONS.get(self._status, set())
         if new_status not in allowed:
-            raise ValueError(f"Không thể chuyển trạng thái đơn hàng từ {self._status} sang {new_status}")
+            raise ValueError(
+                f"Không thể chuyển trạng thái đơn hàng từ {self._status} sang {new_status}"
+            )
         self._status = new_status
         self._updated_at = datetime.utcnow()
 
     def can_cancel(self) -> bool:
         """Đơn hàng chỉ được phép hủy khi chưa bàn giao sang khâu đóng gói hoặc vận chuyển."""
-        return self._status in ("AWAITING_PAYMENT", "PENDING_PAYMENT", "PENDING_CASH", "PAID")
+        return self._status in (
+            "AWAITING_PAYMENT",
+            "PENDING_PAYMENT",
+            "PENDING_CASH",
+            "PAID",
+        )
 
     def cancel(self, reason: str = "") -> bool:
         """Thực hiện hủy đơn hàng nếu thỏa mãn điều kiện."""

@@ -3,6 +3,7 @@ Domain Entity: CartItem
 Sản phẩm chọn mua tạm thời trong giỏ hàng.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum.
 """
+
 from typing import Optional
 from datetime import datetime
 from src.domain.entities.product import Product

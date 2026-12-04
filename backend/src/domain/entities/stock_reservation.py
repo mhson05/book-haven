@@ -3,6 +3,7 @@ Domain Entity: StockReservation
 Bản ghi khóa giữ chỗ kho tạm thời 15 phút trong phiên Checkout (BR03).
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - status là chuỗi ('PENDING', 'COMMITTED', 'RELEASED').
 """
+
 from typing import Optional
 from datetime import datetime
 
@@ -64,11 +65,15 @@ class StockReservation:
     def commit(self) -> None:
         """Chuyển trạng thái giữ chỗ sang COMMITTED khi đơn hàng thanh toán thành công."""
         if self._status != "PENDING":
-            raise ValueError(f"Không thể commit bản ghi giữ chỗ ở trạng thái {self._status}")
+            raise ValueError(
+                f"Không thể commit bản ghi giữ chỗ ở trạng thái {self._status}"
+            )
         self._status = "COMMITTED"
 
     def release(self) -> None:
         """Giải phóng giữ chỗ kho khi đơn hàng bị hủy hoặc hết hạn thanh toán."""
         if self._status == "COMMITTED":
-            raise ValueError("Không thể release bản ghi giữ chỗ đã chốt thành công (COMMITTED)")
+            raise ValueError(
+                "Không thể release bản ghi giữ chỗ đã chốt thành công (COMMITTED)"
+            )
         self._status = "RELEASED"

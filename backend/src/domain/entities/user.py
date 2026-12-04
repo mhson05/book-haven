@@ -3,6 +3,7 @@ Domain Entity: User (Base Identity Class)
 Lớp tài khoản người dùng cơ sở.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - role là chuỗi ('CUSTOMER', 'STAFF', 'ADMIN', 'MANAGER').
 """
+
 import bcrypt
 from typing import Optional
 from datetime import datetime
@@ -66,7 +67,9 @@ class User:
         """Xác thực mật khẩu plaintext với băm bcrypt."""
         if not self._password_hash:
             return False
-        return bcrypt.checkpw(plain_password.encode("utf-8"), self._password_hash.encode("utf-8"))
+        return bcrypt.checkpw(
+            plain_password.encode("utf-8"), self._password_hash.encode("utf-8")
+        )
 
     def change_password(self, new_password_hash: str) -> None:
         """Cập nhật mã băm mật khẩu mới."""

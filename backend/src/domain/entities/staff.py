@@ -3,6 +3,7 @@ Domain Entity: Staff
 Lớp con kế thừa từ User đại diện cho Nhân viên nội bộ hiệu sách.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - staff_role, department là chuỗi (string).
 """
+
 from typing import Optional, List
 from datetime import datetime
 from src.domain.entities.user import User

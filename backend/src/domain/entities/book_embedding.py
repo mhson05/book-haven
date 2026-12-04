@@ -3,6 +3,7 @@ Domain Entity: BookEmbedding
 Vector nhúng ngữ nghĩa d=384 của sách in (Chương 3).
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum.
 """
+
 import json
 import math
 from typing import Optional, List

@@ -76,31 +76,83 @@ class ChatbotService:
         msg = message.lower().strip()
 
         book_explicit_keywords = [
-            "sách", "cuốn", "tác phẩm", "tác giả", "tiểu thuyết", "truyện",
-            "ấn bản", "bìa cứng", "bìa mềm", "đọc sách", "tìm sách", "mua sách",
-            "gợi ý sách", "tư vấn sách", "giá bao nhiêu", "còn hàng không",
+            "sách",
+            "cuốn",
+            "tác phẩm",
+            "tác giả",
+            "tiểu thuyết",
+            "truyện",
+            "ấn bản",
+            "bìa cứng",
+            "bìa mềm",
+            "đọc sách",
+            "tìm sách",
+            "mua sách",
+            "gợi ý sách",
+            "tư vấn sách",
+            "giá bao nhiêu",
+            "còn hàng không",
         ]
         has_book_intent = any(kw in msg for kw in book_explicit_keywords)
 
         tech_keywords = [
-            "mô hình nào", "model nào", "llama", "llm", "ai nào", "công nghệ gì",
-            "là ai", "tên gì", "giới thiệu về bạn", "bạn là gì", "ai tạo ra",
-            "cloudflare", "rag", "embedding", "vector",
+            "mô hình nào",
+            "model nào",
+            "llama",
+            "llm",
+            "ai nào",
+            "công nghệ gì",
+            "là ai",
+            "tên gì",
+            "giới thiệu về bạn",
+            "bạn là gì",
+            "ai tạo ra",
+            "cloudflare",
+            "rag",
+            "embedding",
+            "vector",
         ]
         if any(kw in msg for kw in tech_keywords) and not has_book_intent:
             return "identity_tech"
 
         greeting_keywords = [
-            "xin chào", "chào bạn", "hello", "hi bookie", "chào bookie", "alo",
-            "cảm ơn", "thank", "tks", "tuyệt vời", "bye", "tạm biệt",
+            "xin chào",
+            "chào bạn",
+            "hello",
+            "hi bookie",
+            "chào bookie",
+            "alo",
+            "cảm ơn",
+            "thank",
+            "tks",
+            "tuyệt vời",
+            "bye",
+            "tạm biệt",
         ]
-        if any(kw in msg for kw in greeting_keywords) and not has_book_intent and len(msg.split()) <= 4:
+        if (
+            any(kw in msg for kw in greeting_keywords)
+            and not has_book_intent
+            and len(msg.split()) <= 4
+        ):
             return "greeting_chitchat"
 
         policy_keywords = [
-            "drone", "máy bay", "hỏa tốc", "giao hàng", "vận chuyển", "phí ship",
-            "bao lâu", "vietqr", "mbbank", "ngân hàng", "thanh toán", "chuyển khoản",
-            "đổi trả", "bảo hành", "hoàn tiền", "ship bao nhiêu",
+            "drone",
+            "máy bay",
+            "hỏa tốc",
+            "giao hàng",
+            "vận chuyển",
+            "phí ship",
+            "bao lâu",
+            "vietqr",
+            "mbbank",
+            "ngân hàng",
+            "thanh toán",
+            "chuyển khoản",
+            "đổi trả",
+            "bảo hành",
+            "hoàn tiền",
+            "ship bao nhiêu",
         ]
         if any(kw in msg for kw in policy_keywords) and not has_book_intent:
             return "policy_service"
@@ -126,7 +178,9 @@ class ChatbotService:
                 "thông minh, không đính kèm thẻ sách khi người dùng không hỏi mua sách."
             )
             system_prompt = SYSTEM_PROMPT_TEMPLATE.format(context_books=context_str)
-            llm_reply = self.llm_adapter.generate_chat_response(system_prompt, clean_msg)
+            llm_reply = self.llm_adapter.generate_chat_response(
+                system_prompt, clean_msg
+            )
             return ChatbotResult(reply=llm_reply, suggested_books=[])
 
         elif intent == "greeting_chitchat":
@@ -136,7 +190,9 @@ class ChatbotService:
                 "của BookHaven và sẵn sàng hỗ trợ độc giả chọn sách."
             )
             system_prompt = SYSTEM_PROMPT_TEMPLATE.format(context_books=context_str)
-            llm_reply = self.llm_adapter.generate_chat_response(system_prompt, clean_msg)
+            llm_reply = self.llm_adapter.generate_chat_response(
+                system_prompt, clean_msg
+            )
             return ChatbotResult(reply=llm_reply, suggested_books=[])
 
         elif intent == "policy_service":
@@ -146,7 +202,9 @@ class ChatbotService:
                 "Hãy giải đáp chi tiết, chính xác các chính sách này mà không đính kèm thẻ sách ngẫu nhiên."
             )
             system_prompt = SYSTEM_PROMPT_TEMPLATE.format(context_books=context_str)
-            llm_reply = self.llm_adapter.generate_chat_response(system_prompt, clean_msg)
+            llm_reply = self.llm_adapter.generate_chat_response(
+                system_prompt, clean_msg
+            )
             return ChatbotResult(reply=llm_reply, suggested_books=[])
 
         # intent == "book_search": RAG đầy đủ với Quy tắc Grounding BR08
@@ -159,16 +217,42 @@ class ChatbotService:
 
         clean_lower = clean_msg.lower()
         query_words = [
-            w for w in clean_lower.replace(",", " ").replace(".", " ").split() if len(w) > 2
+            w
+            for w in clean_lower.replace(",", " ").replace(".", " ").split()
+            if len(w) > 2
         ]
 
         for item in search_res.results:
-            title = item.get("title", "") if isinstance(item, dict) else getattr(item, "title", "")
-            author = item.get("author_name", "") if isinstance(item, dict) else getattr(item, "author_name", "")
-            desc = item.get("description", "") if isinstance(item, dict) else getattr(item, "description", "")
-            sim_score = item.get("similarity_score", 0.0) if isinstance(item, dict) else getattr(item, "similarity_score", 0.0)
-            book_id = item.get("book_id") if isinstance(item, dict) else getattr(item, "book_id")
-            cover_image = item.get("cover_image") if isinstance(item, dict) else getattr(item, "cover_image")
+            title = (
+                item.get("title", "")
+                if isinstance(item, dict)
+                else getattr(item, "title", "")
+            )
+            author = (
+                item.get("author_name", "")
+                if isinstance(item, dict)
+                else getattr(item, "author_name", "")
+            )
+            desc = (
+                item.get("description", "")
+                if isinstance(item, dict)
+                else getattr(item, "description", "")
+            )
+            sim_score = (
+                item.get("similarity_score", 0.0)
+                if isinstance(item, dict)
+                else getattr(item, "similarity_score", 0.0)
+            )
+            book_id = (
+                item.get("book_id")
+                if isinstance(item, dict)
+                else getattr(item, "book_id")
+            )
+            cover_image = (
+                item.get("cover_image")
+                if isinstance(item, dict)
+                else getattr(item, "cover_image")
+            )
 
             item_text = f"{title} {author} {desc}".lower()
             has_word_match = any(w in item_text for w in query_words)
@@ -176,7 +260,11 @@ class ChatbotService:
 
             if not is_relevant and len(search_res.results) > 0:
                 first_item = search_res.results[0]
-                first_id = first_item.get("book_id") if isinstance(first_item, dict) else getattr(first_item, "book_id")
+                first_id = (
+                    first_item.get("book_id")
+                    if isinstance(first_item, dict)
+                    else getattr(first_item, "book_id")
+                )
                 if first_id == book_id and sim_score >= 0.35:
                     is_relevant = True
 
@@ -187,16 +275,18 @@ class ChatbotService:
             for ed in editions:
                 avail = ed.get_available_stock()
                 if avail > 0:
-                    suggested_books.append({
-                        "book_id": str(book_id),
-                        "title": title,
-                        "author_name": author,
-                        "unit_price": ed.unit_price,
-                        "binding_type": getattr(ed, "binding_type", "Standard"),
-                        "edition_id": str(ed.product_id),
-                        "cover_image": cover_image,
-                        "available_stock": avail,
-                    })
+                    suggested_books.append(
+                        {
+                            "book_id": str(book_id),
+                            "title": title,
+                            "author_name": author,
+                            "unit_price": ed.unit_price,
+                            "binding_type": getattr(ed, "binding_type", "Standard"),
+                            "edition_id": str(ed.product_id),
+                            "cover_image": cover_image,
+                            "available_stock": avail,
+                        }
+                    )
                     context_lines.append(
                         f"- Tên: '{title}' | Tác giả: {author} | Bản: {getattr(ed, 'binding_type', 'Standard')} | "
                         f"Giá: {ed.unit_price:,} đ | Còn: {avail} cuốn | Tóm tắt: {desc[:120]}"

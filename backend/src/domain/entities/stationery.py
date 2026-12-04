@@ -3,8 +3,10 @@ Domain Entity: Stationery
 Lớp con kế thừa từ Product đại diện cho văn phòng phẩm (30 mặt hàng Fahasa).
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - brand, material, color là chuỗi (string).
 """
-from typing import Dict, Any, Optional
+
 from datetime import datetime
+from typing import Any, Dict, Optional
+
 from src.domain.entities.product import Product
 
 
@@ -59,7 +61,9 @@ class Stationery(Product):
 
     # Overridden Polymorphic Operations
     def is_searchable(self) -> bool:
-        return self._is_active and self.get_available_stock() > 0 and len(self._brand) > 0
+        return (
+            self._is_active and self.get_available_stock() > 0 and len(self._brand) > 0
+        )
 
     def get_specifications(self) -> Dict[str, Any]:
         return {

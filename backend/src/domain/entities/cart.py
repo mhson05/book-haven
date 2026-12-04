@@ -3,6 +3,7 @@ Domain Entity: Cart
 Giỏ hàng khách hàng lưu giữ các mặt hàng chọn mua tạm thời.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum.
 """
+
 from typing import Optional, List
 from datetime import datetime
 from src.domain.entities.cart_item import CartItem
@@ -77,7 +78,9 @@ class Cart:
 
     def remove_item(self, cart_item_id: int) -> None:
         """Xóa một sản phẩm ra khỏi giỏ."""
-        self._items = [item for item in self._items if item.cart_item_id != cart_item_id]
+        self._items = [
+            item for item in self._items if item.cart_item_id != cart_item_id
+        ]
         self._updated_at = datetime.utcnow()
 
     def calculate_total_weight(self) -> int:

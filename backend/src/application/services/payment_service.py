@@ -3,16 +3,17 @@ Application Service: PaymentService
 Xử lý giao dịch thanh toán VietQR, đối soát Webhook ngân hàng và cập nhật trạng thái đơn hàng.
 Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả về trực tiếp Domain Entity Order.
 """
+
 import re
-from typing import Dict, Any, Optional
 from datetime import datetime
+from typing import Any, Dict, Optional
 
 from ...domain.entities.order import Order
 from ...domain.entities.payment import Payment
 from ...domain.exceptions import EntityNotFoundException, InvalidOrderStateException
 from ...infrastructure.database import DatabaseSession
-from ...infrastructure.repositories.order_repository import OrderRepository
 from ...infrastructure.repositories.book_repository import BookRepository
+from ...infrastructure.repositories.order_repository import OrderRepository
 from ...infrastructure.repositories.user_repository import UserRepository
 from .loyalty_helper import award_loyalty_points_for_order
 
@@ -71,8 +72,7 @@ class PaymentService:
 
             # Ghi nhận thực thể Payment và lưu chứng từ thanh toán (BR06)
             txn_code = (
-                transaction_code
-                or f"TXN_{order_id}_{int(datetime.now().timestamp())}"
+                transaction_code or f"TXN_{order_id}_{int(datetime.now().timestamp())}"
             )
             payment = Payment(
                 order_id=int(order_id),
@@ -104,9 +104,7 @@ class PaymentService:
             or payload.get("transfer_content")
             or ""
         )
-        transfer_amount = (
-            payload.get("amount") or payload.get("transferAmount") or 0
-        )
+        transfer_amount = payload.get("amount") or payload.get("transferAmount") or 0
         trans_id = (
             payload.get("transaction_id")
             or payload.get("referenceCode")
@@ -150,9 +148,7 @@ class PaymentService:
         if not order:
             raise EntityNotFoundException("Order", str(order_id))
 
-        total_weight = (
-            order.calculate_total_weight() + 150 if order.items else 380
-        )
+        total_weight = order.calculate_total_weight() + 150 if order.items else 380
 
         return {
             "order_id": order.order_id,

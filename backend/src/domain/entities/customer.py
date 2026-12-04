@@ -3,15 +3,17 @@ Domain Entity: Customer
 Lớp con kế thừa từ User đại diện cho Khách hàng mua sắm.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum.
 """
-from typing import Optional, List, Any
+
 from datetime import datetime
+from typing import Any, List, Optional
+
 from src.domain.entities.user import User
 
 
 class Customer(User):
     def __init__(
         self,
-        user_id: Optional[int] = None,
+        user_id: int | None = None,
         username: str = "",
         password_hash: str = "",
         email: str = "",

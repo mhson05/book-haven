@@ -4,28 +4,95 @@ Application Service: SearchService
 Khớp 100% với Chương 3 và 4 trong Báo cáo Thiết kế BookHaven.
 Tuân thủ chuẩn UML: Trả về Runtime Class SearchResult, không dùng DTO.
 """
+
 import json
 import os
 import unicodedata
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
-from ...infrastructure.repositories.book_repository import BookRepository
-from ...infrastructure.adapters.sentence_transformer_adapter import SentenceTransformerAdapter
 from ...infrastructure.adapters.image_hasher import ImageHasher
+from ...infrastructure.adapters.sentence_transformer_adapter import (
+    SentenceTransformerAdapter,
+)
+from ...infrastructure.repositories.book_repository import BookRepository
 from .search_result import SearchResult
 
 VIETNAMESE_STOPWORDS = {
-    "và", "của", "những", "các", "thì", "là", "mà", "cho", "với", "được", "bị", "bởi",
-    "trong", "trên", "tại", "đến", "từ", "ở", "ra", "vào", "lại", "đã", "đang", "sẽ",
-    "như", "để", "về", "rằng", "một", "có", "này", "kia", "đó", "gì", "nào", "sao",
-    "rất", "quá", "lắm", "thế", "ấy", "hãy", "nữa", "khi", "nhưng", "hay", "hoặc",
-    "nhau", "cùng", "qua", "mang", "theo", "mỗi", "từng", "lên", "xuống", "luôn"
+    "và",
+    "của",
+    "những",
+    "các",
+    "thì",
+    "là",
+    "mà",
+    "cho",
+    "với",
+    "được",
+    "bị",
+    "bởi",
+    "trong",
+    "trên",
+    "tại",
+    "đến",
+    "từ",
+    "ở",
+    "ra",
+    "vào",
+    "lại",
+    "đã",
+    "đang",
+    "sẽ",
+    "như",
+    "để",
+    "về",
+    "rằng",
+    "một",
+    "có",
+    "này",
+    "kia",
+    "đó",
+    "gì",
+    "nào",
+    "sao",
+    "rất",
+    "quá",
+    "lắm",
+    "thế",
+    "ấy",
+    "hãy",
+    "nữa",
+    "khi",
+    "nhưng",
+    "hay",
+    "hoặc",
+    "nhau",
+    "cùng",
+    "qua",
+    "mang",
+    "theo",
+    "mỗi",
+    "từng",
+    "lên",
+    "xuống",
+    "luôn",
 }
 
 VIETNAMESE_TONE_MAP = {
-    'oà': 'òa', 'oá': 'óa', 'oả': 'ỏa', 'oã': 'õa', 'oạ': 'ọa',
-    'oè': 'òe', 'oé': 'óe', 'oẻ': 'ỏe', 'oẽ': 'õe', 'oẹ': 'ọe',
-    'uỳ': 'ùy', 'uý': 'úy', 'uỷ': 'ủy', 'uỹ': 'ũy', 'uỵ': 'ụy',
+    "oà": "òa",
+    "oá": "óa",
+    "oả": "ỏa",
+    "oã": "õa",
+    "oạ": "ọa",
+    "oè": "òe",
+    "oé": "óe",
+    "oẻ": "ỏe",
+    "oẽ": "õe",
+    "oẹ": "ọe",
+    "uỳ": "ùy",
+    "uý": "úy",
+    "uỷ": "ủy",
+    "uỹ": "ũy",
+    "uỵ": "ụy",
 }
 
 
@@ -33,7 +100,7 @@ def normalize_vietnamese_tones(text: str) -> str:
     """Chuẩn hóa vị trí đặt dấu thanh tiếng Việt về quy chuẩn thống nhất (NFC)."""
     if not text:
         return ""
-    text = unicodedata.normalize('NFC', text.lower())
+    text = unicodedata.normalize("NFC", text.lower())
     for k, v in VIETNAMESE_TONE_MAP.items():
         text = text.replace(k, v)
     return text
@@ -44,7 +111,7 @@ class SearchService:
         self,
         book_repo: BookRepository,
         transformer_adapter: Optional[SentenceTransformerAdapter] = None,
-        image_hasher: Optional[ImageHasher] = None
+        image_hasher: Optional[ImageHasher] = None,
     ):
         self.book_repo = book_repo
         self.transformer = transformer_adapter or SentenceTransformerAdapter()
@@ -56,10 +123,12 @@ class SearchService:
         keyword: str,
         category_id: Optional[str] = None,
         binding_type: Optional[str] = None,
-        limit: int = 20
+        limit: int = 20,
     ) -> SearchResult:
         """Tìm kiếm từ khóa chuẩn xác qua SQL LIKE kết hợp lọc danh mục và quy cách bìa."""
-        raw_items = self.book_repo.search_books_sql(keyword, category_id, binding_type, limit)
+        raw_items = self.book_repo.search_books_sql(
+            keyword, category_id, binding_type, limit
+        )
 
         # Nhóm theo book_id để lấy min/max price và tổng tồn kho
         books_map: Dict[str, Dict[str, Any]] = {}
@@ -79,7 +148,7 @@ class SearchService:
                     "max_price": row["unit_price"],
                     "available_stock": max(0, row["available_stock"] or 0),
                     "similarity_score": 1.0,
-                    "explanation_snippet": None
+                    "explanation_snippet": None,
                 }
             else:
                 b = books_map[bid]
@@ -90,7 +159,9 @@ class SearchService:
         results = list(books_map.values())
         return SearchResult(results=results, search_mode="keyword_sql")
 
-    def search_semantic(self, query: str, limit: int = 5, min_threshold: float = 0.35) -> SearchResult:
+    def search_semantic(
+        self, query: str, limit: int = 5, min_threshold: float = 0.35
+    ) -> SearchResult:
         """
         Tìm kiếm ngữ nghĩa AI kết hợp Hybrid Matching & Chuẩn hóa Tiếng Việt:
         1. Biến đổi câu truy vấn thành dense vector 384 chiều và tính Cosine Similarity.
@@ -101,21 +172,32 @@ class SearchService:
         if not query or not query.strip():
             return SearchResult(results=[], search_mode="semantic_ai")
 
-        query_clean = unicodedata.normalize('NFC', query.strip())
+        query_clean = unicodedata.normalize("NFC", query.strip())
         query_norm = normalize_vietnamese_tones(query_clean)
         query_vec = self.transformer.encode(query_clean)
         all_embeddings = self.book_repo.get_all_embeddings()
 
         raw_words = [
-            w for w in query_norm.replace(",", " ").replace(".", " ").replace(";", " ").replace("!", " ").replace("?", " ").split() if w
+            w
+            for w in query_norm.replace(",", " ")
+            .replace(".", " ")
+            .replace(";", " ")
+            .replace("!", " ")
+            .replace("?", " ")
+            .split()
+            if w
         ]
         content_words = [w for w in raw_words if w not in VIETNAMESE_STOPWORDS]
 
         # Tạo danh sách cụm 2 từ liền kề (Bi-grams)
         bigrams = []
         for i in range(len(raw_words) - 1):
-            w1, w2 = raw_words[i], raw_words[i+1]
-            if (w1 not in VIETNAMESE_STOPWORDS or w2 not in VIETNAMESE_STOPWORDS) and len(w1) > 1 and len(w2) > 1:
+            w1, w2 = raw_words[i], raw_words[i + 1]
+            if (
+                (w1 not in VIETNAMESE_STOPWORDS or w2 not in VIETNAMESE_STOPWORDS)
+                and len(w1) > 1
+                and len(w2) > 1
+            ):
                 bigrams.append(f"{w1} {w2}")
 
         scored_books = []
@@ -155,10 +237,10 @@ class SearchService:
                 bonus += 0.30 * coverage_ratio
 
             has_match = (
-                (len(query_norm) >= 3 and query_norm in full_text) or
-                len(matched_bigrams) > 0 or
-                coverage_ratio >= 0.5 or
-                cos_sim >= 0.48
+                (len(query_norm) >= 3 and query_norm in full_text)
+                or len(matched_bigrams) > 0
+                or coverage_ratio >= 0.5
+                or cos_sim >= 0.48
             )
             if not has_match and len(content_words) >= 2:
                 continue
@@ -185,33 +267,50 @@ class SearchService:
                 continue
 
             editions = self.book_repo.get_editions_by_book_id(int(bid))
-            prices = [ed.unit_price for ed in editions] if editions else [book_dict.get("unit_price", 0)]
+            prices = (
+                [ed.unit_price for ed in editions]
+                if editions
+                else [book_dict.get("unit_price", 0)]
+            )
             min_p = min(prices) if prices else 0
             max_p = max(prices) if prices else 0
-            total_avail = max(0, (book_dict.get("stock_on_hand", 0) - book_dict.get("stock_reserved", 0)))
+            total_avail = max(
+                0,
+                (
+                    book_dict.get("stock_on_hand", 0)
+                    - book_dict.get("stock_reserved", 0)
+                ),
+            )
 
             desc = book_dict.get("description") or ""
-            explanation = f"Độ tương đồng cốt truyện: {min(99, int(h_score * 100))}%. " + (desc[:120] + "..." if len(desc) > 120 else desc)
+            explanation = (
+                f"Độ tương đồng cốt truyện: {min(99, int(h_score * 100))}%. "
+                + (desc[:120] + "..." if len(desc) > 120 else desc)
+            )
 
-            results.append({
-                "book_id": bid,
-                "title": book_dict.get("title", ""),
-                "author_name": book_dict.get("author_name") or "",
-                "publisher_name": book_dict.get("publisher_name") or "",
-                "category_id": book_dict.get("category_id"),
-                "category_name": book_dict.get("category_name") or "",
-                "description": desc,
-                "cover_image": book_dict.get("cover_image"),
-                "min_price": min_p,
-                "max_price": max_p,
-                "available_stock": total_avail,
-                "similarity_score": round(float(c_sim), 4),
-                "explanation_snippet": explanation,
-            })
+            results.append(
+                {
+                    "book_id": bid,
+                    "title": book_dict.get("title", ""),
+                    "author_name": book_dict.get("author_name") or "",
+                    "publisher_name": book_dict.get("publisher_name") or "",
+                    "category_id": book_dict.get("category_id"),
+                    "category_name": book_dict.get("category_name") or "",
+                    "description": desc,
+                    "cover_image": book_dict.get("cover_image"),
+                    "min_price": min_p,
+                    "max_price": max_p,
+                    "available_stock": total_avail,
+                    "similarity_score": round(float(c_sim), 4),
+                    "explanation_snippet": explanation,
+                }
+            )
 
         return SearchResult(results=results, search_mode="semantic_ai")
 
-    def search_by_image(self, image_bytes: bytes, base_static_path: Optional[str] = None) -> SearchResult:
+    def search_by_image(
+        self, image_bytes: bytes, base_static_path: Optional[str] = None
+    ) -> SearchResult:
         """
         Tìm kiếm bằng hình ảnh bìa (Perceptual Image Hash - dHash).
         """
@@ -234,7 +333,7 @@ class SearchService:
             full_path = None
             clean_cover_path = cover_path.lstrip("/")
             if clean_cover_path.startswith("static/"):
-                clean_cover_path = clean_cover_path[len("static/"):]
+                clean_cover_path = clean_cover_path[len("static/") :]
 
             if base_static_path:
                 candidate = os.path.join(base_static_path, clean_cover_path)
@@ -255,7 +354,9 @@ class SearchService:
                 except Exception:
                     pass
 
-        best_id, confidence = self.hasher.match_cover(image_bytes, known_hashes, max_distance_threshold=24)
+        best_id, confidence = self.hasher.match_cover(
+            image_bytes, known_hashes, max_distance_threshold=24
+        )
         if not best_id:
             return SearchResult(results=[], search_mode="visual_dhash")
 
@@ -274,7 +375,13 @@ class SearchService:
             "cover_image": book_dict.get("cover_image"),
             "min_price": book_dict.get("unit_price", 0),
             "max_price": book_dict.get("unit_price", 0),
-            "available_stock": max(0, (book_dict.get("stock_on_hand", 0) - book_dict.get("stock_reserved", 0))),
+            "available_stock": max(
+                0,
+                (
+                    book_dict.get("stock_on_hand", 0)
+                    - book_dict.get("stock_reserved", 0)
+                ),
+            ),
             "similarity_score": round(confidence / 100.0, 3),
             "explanation_snippet": f"Đã khớp ảnh bìa chính xác (Độ tin cậy: {confidence}%)",
         }

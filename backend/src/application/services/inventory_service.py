@@ -4,17 +4,18 @@ Application Service: InventoryService
 và nghiệp vụ xuất kho/bàn giao giao vận Drone/GHN của Quản trị viên & Thủ kho.
 Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả về trực tiếp Domain Entity Product và Order.
 """
+
 import uuid
 from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 from ...domain.entities.book import Book
 from ...domain.entities.order import Order
 from ...domain.entities.product import Product
 from ...domain.exceptions import (
+    DroneOverweightException,
     EntityNotFoundException,
     InvalidOrderStateException,
-    DroneOverweightException,
 )
 from ...infrastructure.database import DatabaseSession
 from ...infrastructure.repositories.book_repository import BookRepository
@@ -89,7 +90,9 @@ class InventoryService:
                 publisher_id=int(publisher_id) if publisher_id else None,
             )
             if not book.is_valid_isbn13():
-                raise ValueError("Mã ISBN-13 không hợp lệ (cần 13 chữ số bắt đầu bằng 978 hoặc 979).")
+                raise ValueError(
+                    "Mã ISBN-13 không hợp lệ (cần 13 chữ số bắt đầu bằng 978 hoặc 979)."
+                )
 
             saved_book = self.book_repo.create_book_product(book)
             category.add_product(saved_book)
@@ -181,7 +184,10 @@ class InventoryService:
 
             if order.status == "PAID":
                 order.transition_to("PACKED")
-            elif order.status in ("PENDING_CASH", "AWAITING_PAYMENT") and order.payment_method == "COD":
+            elif (
+                order.status in ("PENDING_CASH", "AWAITING_PAYMENT")
+                and order.payment_method == "COD"
+            ):
                 order.transition_to("PACKED")
             elif order.status != "PACKED":
                 raise InvalidOrderStateException(
@@ -223,7 +229,9 @@ class InventoryService:
 
             if order.status in ("PAID", "PENDING_CASH"):
                 carrier = order.carrier or "HANOI_DRONE"
-                tracking = order.tracking_code or f"DRONE-HN-{uuid.uuid4().hex[:6].upper()}"
+                tracking = (
+                    order.tracking_code or f"DRONE-HN-{uuid.uuid4().hex[:6].upper()}"
+                )
                 order.transition_to("PACKED")
                 order.transition_to("SHIPPING")
                 order._carrier = carrier

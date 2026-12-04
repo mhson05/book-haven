@@ -4,9 +4,10 @@ Lớp cha trừu tượng cho toàn bộ mặt hàng trong hệ sinh thái BookH
 Khớp 100% với Hình 4.3 (Design Class Diagram) và Hình 4.4 (Layered Architecture).
 KHÔNG dùng Enum - sử dụng chuỗi nguyên bản (raw string).
 """
+
 from abc import ABC, abstractmethod
-from typing import Dict, Any, Optional
 from datetime import datetime
+from typing import Any, Dict, Optional
 
 
 class Product(ABC):
@@ -105,13 +106,17 @@ class Product(ABC):
     def reserve_stock(self, quantity: int) -> None:
         """Tăng số lượng giữ chỗ tạm thời trong phiên checkout 15 phút (BR03)."""
         if not self.check_availability(quantity):
-            raise ValueError(f"Không đủ tồn khả dụng cho sản phẩm {self._sku} (Yêu cầu: {quantity}, Khả dụng: {self.get_available_stock()})")
+            raise ValueError(
+                f"Không đủ tồn khả dụng cho sản phẩm {self._sku} (Yêu cầu: {quantity}, Khả dụng: {self.get_available_stock()})"
+            )
         self._stock_reserved += quantity
 
     def commit_stock(self, quantity: int) -> None:
         """Trừ kho chính thức khi đơn hàng đã thanh toán thành công."""
         if quantity > self._stock_on_hand:
-            raise ValueError(f"Số lượng trừ kho {quantity} vượt quá tồn thực tế {self._stock_on_hand}")
+            raise ValueError(
+                f"Số lượng trừ kho {quantity} vượt quá tồn thực tế {self._stock_on_hand}"
+            )
         self._stock_on_hand -= quantity
         self._stock_reserved = max(0, self._stock_reserved - quantity)
 
