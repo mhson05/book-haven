@@ -1,24 +1,33 @@
-import React, { useState } from 'react';
-import { Shield, Lock, User, ArrowLeft, KeyRound, AlertCircle } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import React, { useState } from "react";
+import {
+  Shield,
+  Lock,
+  User,
+  ArrowLeft,
+  KeyRound,
+  AlertCircle,
+} from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 
 export default function AdminLoginView({ onNavigate }) {
   const { adminLogin } = useAuth();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!username.trim() || !password) return;
 
     setIsSubmitting(true);
-    setErrorMsg('');
+    setErrorMsg("");
     try {
       await adminLogin(username.trim(), password);
     } catch (err) {
-      setErrorMsg(err.message || 'Tài khoản hoặc mật khẩu quản trị không chính xác.');
+      setErrorMsg(
+        err.message || "Tài khoản hoặc mật khẩu quản trị không chính xác.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -102,7 +111,11 @@ export default function AdminLoginView({ onNavigate }) {
             className="w-full py-3.5 rounded-xl bg-crimson-700 hover:bg-crimson-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition shadow-lg shadow-crimson-950 flex items-center justify-center gap-2"
           >
             <Shield className="w-4 h-4" />
-            <span>{isSubmitting ? 'Đang xác thực hệ thống...' : 'Đăng Nhập Cổng Quản Trị'}</span>
+            <span>
+              {isSubmitting
+                ? "Đang xác thực hệ thống..."
+                : "Đăng Nhập Cổng Quản Trị"}
+            </span>
           </button>
         </form>
 
@@ -110,7 +123,7 @@ export default function AdminLoginView({ onNavigate }) {
         <div className="pt-2 border-t border-stone-800/80 text-center">
           <button
             type="button"
-            onClick={() => onNavigate('catalog')}
+            onClick={() => onNavigate("catalog")}
             className="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-white transition font-medium"
           >
             <ArrowLeft className="w-3.5 h-3.5" />

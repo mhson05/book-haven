@@ -1,14 +1,22 @@
-import React from 'react';
-import { X, ShoppingBag, ArrowRight, Trash2 } from 'lucide-react';
-import { useCart } from '../../context/CartContext';
-import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
-import { formatVND } from '../../api';
-import CartItemRow from './CartItemRow';
-import DroneWeightGauge from './DroneWeightGauge';
+import React from "react";
+import { X, ShoppingBag, ArrowRight, Trash2 } from "lucide-react";
+import { useCart } from "../../context/CartContext";
+import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import { formatVND } from "../../api";
+import CartItemRow from "./CartItemRow";
+import DroneWeightGauge from "./DroneWeightGauge";
 
 export default function CartDrawer({ onNavigate }) {
-  const { cart, isCartOpen, isLoading, closeCart, updateQuantity, removeItem, clearCart } = useCart();
+  const {
+    cart,
+    isCartOpen,
+    isLoading,
+    closeCart,
+    updateQuantity,
+    removeItem,
+    clearCart,
+  } = useCart();
   const { user, openAuthModal } = useAuth();
   const { showToast } = useToast();
 
@@ -20,11 +28,11 @@ export default function CartDrawer({ onNavigate }) {
   const handleCheckoutClick = () => {
     closeCart();
     if (!user) {
-      showToast('Vui lòng đăng nhập để tiến hành đặt hàng!', 'error');
+      showToast("Vui lòng đăng nhập để tiến hành đặt hàng!", "error");
       openAuthModal();
       return;
     }
-    onNavigate('checkout');
+    onNavigate("checkout");
   };
 
   return (
@@ -72,7 +80,9 @@ export default function CartDrawer({ onNavigate }) {
             {isEmpty ? (
               <div className="py-20 text-center text-stone-400 space-y-3">
                 <span className="text-4xl block">🛒</span>
-                <p className="text-xs font-semibold text-stone-600">Giỏ hàng của bạn đang trống</p>
+                <p className="text-xs font-semibold text-stone-600">
+                  Giỏ hàng của bạn đang trống
+                </p>
                 <button
                   onClick={closeCart}
                   className="px-4 py-2 rounded-full border border-stone-300 text-xs font-bold text-stone-700 hover:bg-stone-50"
@@ -94,7 +104,9 @@ export default function CartDrawer({ onNavigate }) {
                 </div>
 
                 {/* Drone Weight Gauge */}
-                <DroneWeightGauge totalWeightGrams={cart.total_weight_grams || 0} />
+                <DroneWeightGauge
+                  totalWeightGrams={cart.total_weight_grams || 0}
+                />
               </>
             )}
           </div>

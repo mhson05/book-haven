@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { DollarSign, ShoppingBag, TrendingUp, Award } from 'lucide-react';
-import { adminApi, formatVND } from '../../api';
-import { useToast } from '../../context/ToastContext';
+import React, { useState, useEffect } from "react";
+import { DollarSign, ShoppingBag, TrendingUp, Award } from "lucide-react";
+import { adminApi, formatVND } from "../../api";
+import { useToast } from "../../context/ToastContext";
 
 export default function RevenueTab() {
   const { showToast } = useToast();
@@ -12,7 +12,9 @@ export default function RevenueTab() {
     adminApi
       .getRevenueReport()
       .then((data) => setReport(data))
-      .catch((err) => showToast('Lỗi nạp báo cáo doanh thu: ' + err.message, 'error'))
+      .catch((err) =>
+        showToast("Lỗi nạp báo cáo doanh thu: " + err.message, "error"),
+      )
       .finally(() => setIsLoading(false));
   }, [showToast]);
 
@@ -92,28 +94,35 @@ export default function RevenueTab() {
         </div>
 
         {topBooks.length === 0 ? (
-          <p className="text-xs text-stone-400 py-6 text-center">Chưa có dữ liệu bán sách</p>
+          <p className="text-xs text-stone-400 py-6 text-center">
+            Chưa có dữ liệu bán sách
+          </p>
         ) : (
           <div className="divide-y divide-stone-100">
             {topBooks.map((b, idx) => (
-              <div key={idx} className="py-3 flex items-center justify-between text-xs">
+              <div
+                key={idx}
+                className="py-3 flex items-center justify-between text-xs"
+              >
                 <div className="flex items-center gap-3">
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] shrink-0 ${
                       idx === 0
-                        ? 'bg-amber-100 text-amber-800'
+                        ? "bg-amber-100 text-amber-800"
                         : idx === 1
-                        ? 'bg-stone-200 text-stone-700'
-                        : idx === 2
-                        ? 'bg-amber-700/20 text-amber-900'
-                        : 'bg-stone-100 text-stone-500'
+                          ? "bg-stone-200 text-stone-700"
+                          : idx === 2
+                            ? "bg-amber-700/20 text-amber-900"
+                            : "bg-stone-100 text-stone-500"
                     }`}
                   >
                     {idx + 1}
                   </span>
                   <div>
                     <h4 className="font-bold text-stone-900">{b.title}</h4>
-                    <p className="text-[11px] text-stone-500">Đã bán: {b.total_sold ?? b.sold_quantity ?? 0} ấn phẩm</p>
+                    <p className="text-[11px] text-stone-500">
+                      Đã bán: {b.total_sold ?? b.sold_quantity ?? 0} ấn phẩm
+                    </p>
                   </div>
                 </div>
 

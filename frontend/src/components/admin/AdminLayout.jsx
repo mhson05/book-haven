@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   LayoutDashboard,
   DollarSign,
@@ -10,43 +10,47 @@ import {
   Activity,
   Menu,
   X,
-} from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
-import AdminOverviewTab from './AdminOverviewTab';
-import RevenueTab from './RevenueTab';
-import OrdersDispatchTab from './OrdersDispatchTab';
-import InventoryRestockTab from './InventoryRestockTab';
+} from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import AdminOverviewTab from "./AdminOverviewTab";
+import RevenueTab from "./RevenueTab";
+import OrdersDispatchTab from "./OrdersDispatchTab";
+import InventoryRestockTab from "./InventoryRestockTab";
 
 export default function AdminLayout({ onNavigate }) {
   const { adminUser, user, adminLogout } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState("overview");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const currentAdmin = adminUser || (user?.role === 'ADMIN' ? user : { full_name: 'Quản Trị Viên', username: 'admin' });
+  const currentAdmin =
+    adminUser ||
+    (user?.role === "ADMIN"
+      ? user
+      : { full_name: "Quản Trị Viên", username: "admin" });
 
   const navItems = [
     {
-      id: 'overview',
-      label: 'Tổng Quan Hệ Thống',
+      id: "overview",
+      label: "Tổng Quan Hệ Thống",
       icon: LayoutDashboard,
-      badge: 'Realtime',
+      badge: "Realtime",
     },
     {
-      id: 'reports',
-      label: 'Báo Cáo Doanh Thu',
-      sublabel: 'Quy tắc BR06',
+      id: "reports",
+      label: "Báo Cáo Doanh Thu",
+      sublabel: "Quy tắc BR06",
       icon: DollarSign,
     },
     {
-      id: 'orders',
-      label: 'Điều Phối & Bàn Giao Drone',
-      sublabel: 'Tải trọng 2000g (BR05)',
+      id: "orders",
+      label: "Điều Phối & Bàn Giao Drone",
+      sublabel: "Tải trọng 2000g (BR05)",
       icon: Truck,
     },
     {
-      id: 'inventory',
-      label: 'Quản Lý Tồn & Nhập Kho',
-      sublabel: 'Nghiệp vụ UC12',
+      id: "inventory",
+      label: "Quản Lý Tồn & Nhập Kho",
+      sublabel: "Nghiệp vụ UC12",
       icon: Layers,
     },
   ];
@@ -62,7 +66,9 @@ export default function AdminLayout({ onNavigate }) {
         <div className="flex items-center gap-2.5">
           <span className="text-xl">⛩️</span>
           <div>
-            <h1 className="font-serif-title font-bold text-sm tracking-tight text-white">BookHaven Admin</h1>
+            <h1 className="font-serif-title font-bold text-sm tracking-tight text-white">
+              BookHaven Admin
+            </h1>
             <p className="text-[10px] text-stone-400">Back-Office Suite</p>
           </div>
         </div>
@@ -70,14 +76,18 @@ export default function AdminLayout({ onNavigate }) {
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           className="p-2 rounded-lg bg-stone-900 text-stone-300 hover:text-white"
         >
-          {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          {isMobileMenuOpen ? (
+            <X className="w-5 h-5" />
+          ) : (
+            <Menu className="w-5 h-5" />
+          )}
         </button>
       </div>
 
       {/* Sidebar Navigation */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 w-64 bg-stone-950 text-stone-300 flex flex-col justify-between border-r border-stone-800 transition-transform duration-300 md:static md:translate-x-0 ${
-          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Brand Area */}
@@ -113,16 +123,20 @@ export default function AdminLayout({ onNavigate }) {
                   }}
                   className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition ${
                     isActive
-                      ? 'bg-crimson-700 text-white shadow-md shadow-crimson-950'
-                      : 'text-stone-400 hover:text-white hover:bg-stone-900'
+                      ? "bg-crimson-700 text-white shadow-md shadow-crimson-950"
+                      : "text-stone-400 hover:text-white hover:bg-stone-900"
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-stone-400'}`} />
+                    <Icon
+                      className={`w-4 h-4 ${isActive ? "text-white" : "text-stone-400"}`}
+                    />
                     <div className="text-left">
                       <div>{item.label}</div>
                       {item.sublabel && (
-                        <div className={`text-[10px] ${isActive ? 'text-crimson-200' : 'text-stone-500'}`}>
+                        <div
+                          className={`text-[10px] ${isActive ? "text-crimson-200" : "text-stone-500"}`}
+                        >
                           {item.sublabel}
                         </div>
                       )}
@@ -144,10 +158,12 @@ export default function AdminLayout({ onNavigate }) {
           {/* Admin Profile Card */}
           <div className="p-3 rounded-xl bg-stone-900/90 border border-stone-800 flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-crimson-900/50 text-crimson-300 border border-crimson-700/40 flex items-center justify-center text-xs font-bold shrink-0">
-              {currentAdmin.full_name ? currentAdmin.full_name.charAt(0) : 'A'}
+              {currentAdmin.full_name ? currentAdmin.full_name.charAt(0) : "A"}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-white truncate">{currentAdmin.full_name}</p>
+              <p className="text-xs font-bold text-white truncate">
+                {currentAdmin.full_name}
+              </p>
               <div className="flex items-center gap-1.5 text-[10px] text-stone-400">
                 <Shield className="w-3 h-3 text-crimson-500" />
                 <span>@{currentAdmin.username} • ADMIN</span>
@@ -174,7 +190,8 @@ export default function AdminLayout({ onNavigate }) {
         <header className="bg-white border-b border-stone-200 px-6 py-4 flex items-center justify-between sticky top-0 z-30 shadow-sm">
           <div>
             <div className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-              BookHaven Back-Office / {navItems.find((n) => n.id === activeTab)?.label}
+              BookHaven Back-Office /{" "}
+              {navItems.find((n) => n.id === activeTab)?.label}
             </div>
             <h2 className="text-lg font-bold font-serif-title text-stone-900">
               {navItems.find((n) => n.id === activeTab)?.label}
@@ -188,7 +205,7 @@ export default function AdminLayout({ onNavigate }) {
             </div>
 
             <button
-              onClick={() => onNavigate('catalog')}
+              onClick={() => onNavigate("catalog")}
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition border border-stone-200"
             >
               <ExternalLink className="w-3.5 h-3.5" />
@@ -199,10 +216,12 @@ export default function AdminLayout({ onNavigate }) {
 
         {/* Tab Work Area */}
         <div className="p-6 md:p-8 flex-1">
-          {activeTab === 'overview' && <AdminOverviewTab onSelectTab={setActiveTab} />}
-          {activeTab === 'reports' && <RevenueTab />}
-          {activeTab === 'orders' && <OrdersDispatchTab />}
-          {activeTab === 'inventory' && <InventoryRestockTab />}
+          {activeTab === "overview" && (
+            <AdminOverviewTab onSelectTab={setActiveTab} />
+          )}
+          {activeTab === "reports" && <RevenueTab />}
+          {activeTab === "orders" && <OrdersDispatchTab />}
+          {activeTab === "inventory" && <InventoryRestockTab />}
         </div>
       </main>
     </div>

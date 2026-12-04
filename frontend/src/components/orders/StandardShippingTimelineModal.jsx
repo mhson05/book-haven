@@ -1,8 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { Truck, CheckCircle2, Package, MapPin, Clock, X, ShieldCheck } from 'lucide-react';
-import { paymentApi, formatVND } from '../../api';
+import React, { useState, useEffect } from "react";
+import {
+  Truck,
+  CheckCircle2,
+  Package,
+  MapPin,
+  Clock,
+  X,
+  ShieldCheck,
+} from "lucide-react";
+import { paymentApi, formatVND } from "../../api";
 
-export default function StandardShippingTimelineModal({ orderId, initialOrder, onClose, onDelivered }) {
+export default function StandardShippingTimelineModal({
+  orderId,
+  initialOrder,
+  onClose,
+  onDelivered,
+}) {
   const [order, setOrder] = useState(initialOrder || null);
   const [isLoading, setIsLoading] = useState(!initialOrder);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,7 +35,7 @@ export default function StandardShippingTimelineModal({ orderId, initialOrder, o
     setIsSubmitting(true);
     try {
       await paymentApi.markDelivered(order.order_id);
-      setOrder((prev) => ({ ...prev, status: 'DELIVERED' }));
+      setOrder((prev) => ({ ...prev, status: "DELIVERED" }));
       onDelivered?.(order.order_id);
     } catch (err) {
       console.error(err);
@@ -31,43 +44,47 @@ export default function StandardShippingTimelineModal({ orderId, initialOrder, o
     }
   };
 
-  const isDelivered = order?.status === 'DELIVERED';
-  const isShipping = order?.status === 'SHIPPING';
+  const isDelivered = order?.status === "DELIVERED";
+  const isShipping = order?.status === "SHIPPING";
 
   // 5 steps for GHN Logistics
   const steps = [
     {
-      title: 'Đã Tiếp Nhận & Đóng Gói Chống Sốc',
-      desc: 'Bọc xốp 3 lớp tại Kho Sách BookHaven (PTIT Km10 Nguyễn Trãi, Hà Đông)',
-      time: order?.created_at ? order.created_at.slice(0, 16) : 'Đã hoàn tất',
+      title: "Đã Tiếp Nhận & Đóng Gói Chống Sốc",
+      desc: "Bọc xốp 3 lớp tại Kho Sách BookHaven (PTIT Km10 Nguyễn Trãi, Hà Đông)",
+      time: order?.created_at ? order.created_at.slice(0, 16) : "Đã hoàn tất",
       completed: true,
       current: false,
     },
     {
-      title: 'Đã Bàn Giao Bưu Tá GHN',
-      desc: `Mã vận đơn: ${order?.tracking_code || 'GHN-STD-DEFAULT'}`,
-      time: isShipping || isDelivered ? 'Đã xuất kho' : 'Chờ lấy hàng',
+      title: "Đã Bàn Giao Bưu Tá GHN",
+      desc: `Mã vận đơn: ${order?.tracking_code || "GHN-STD-DEFAULT"}`,
+      time: isShipping || isDelivered ? "Đã xuất kho" : "Chờ lấy hàng",
       completed: isShipping || isDelivered,
       current: isShipping,
     },
     {
-      title: 'Đang Trung Chuyển Kho Tổng Hà Nội',
-      desc: 'Bưu cục GHN Hà Đông chuyển tiếp đến điểm phát hàng khu vực',
-      time: isShipping || isDelivered ? 'Trong ngày' : 'Dự kiến',
+      title: "Đang Trung Chuyển Kho Tổng Hà Nội",
+      desc: "Bưu cục GHN Hà Đông chuyển tiếp đến điểm phát hàng khu vực",
+      time: isShipping || isDelivered ? "Trong ngày" : "Dự kiến",
       completed: isShipping || isDelivered,
       current: false,
     },
     {
-      title: 'Shipper GHN Đang Giao Hàng',
-      desc: 'Tài xế đang liên hệ theo số điện thoại nhận hàng của bạn',
-      time: isDelivered ? 'Đã liên hệ' : isShipping ? 'Đang trên đường phát' : 'Chờ phát',
+      title: "Shipper GHN Đang Giao Hàng",
+      desc: "Tài xế đang liên hệ theo số điện thoại nhận hàng của bạn",
+      time: isDelivered
+        ? "Đã liên hệ"
+        : isShipping
+          ? "Đang trên đường phát"
+          : "Chờ phát",
       completed: isDelivered,
       current: isShipping,
     },
     {
-      title: 'Giao Hàng Thành Công',
-      desc: 'Độc giả đã ký nhận sách và hoàn tất đơn hàng',
-      time: isDelivered ? 'Giao thành công' : 'Dự kiến 2-3 ngày',
+      title: "Giao Hàng Thành Công",
+      desc: "Độc giả đã ký nhận sách và hoàn tất đơn hàng",
+      time: isDelivered ? "Giao thành công" : "Dự kiến 2-3 ngày",
       completed: isDelivered,
       current: isDelivered,
     },
@@ -87,7 +104,10 @@ export default function StandardShippingTimelineModal({ orderId, initialOrder, o
                 Lộ Trình Giao Hàng Nhanh (GHN)
               </h3>
               <p className="text-xs text-stone-500 font-mono">
-                Vận đơn: <strong className="text-crimson-700">{order?.tracking_code || 'Chờ bàn giao'}</strong>
+                Vận đơn:{" "}
+                <strong className="text-crimson-700">
+                  {order?.tracking_code || "Chờ bàn giao"}
+                </strong>
               </p>
             </div>
           </div>
@@ -108,31 +128,41 @@ export default function StandardShippingTimelineModal({ orderId, initialOrder, o
               <MapPin className="w-3.5 h-3.5 text-crimson-700" />
               <span>Địa chỉ nhận sách:</span>
             </div>
-            <p className="font-bold text-stone-800">{order?.receiver_name || order?.recipient_name} ({order?.receiver_phone || order?.recipient_phone})</p>
+            <p className="font-bold text-stone-800">
+              {order?.receiver_name || order?.recipient_name} (
+              {order?.receiver_phone || order?.recipient_phone})
+            </p>
             <p className="text-stone-600">{order?.shipping_address}</p>
           </div>
 
           {/* Stepper Timeline */}
           <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-stone-200">
             {steps.map((s, idx) => (
-              <div key={idx} className="relative flex items-start gap-4 text-xs">
+              <div
+                key={idx}
+                className="relative flex items-start gap-4 text-xs"
+              >
                 {/* Step Circle Indicator */}
                 <div
                   className={`absolute -left-6 top-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold z-10 ${
                     s.completed
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'bg-stone-200 text-stone-500'
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : "bg-stone-200 text-stone-500"
                   }`}
                 >
-                  {s.completed ? '✓' : idx + 1}
+                  {s.completed ? "✓" : idx + 1}
                 </div>
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className={`font-bold ${s.completed ? 'text-stone-900' : 'text-stone-500'}`}>
+                    <h4
+                      className={`font-bold ${s.completed ? "text-stone-900" : "text-stone-500"}`}
+                    >
                       {s.title}
                     </h4>
-                    <span className="text-[10px] text-stone-400 shrink-0 font-mono">{s.time}</span>
+                    <span className="text-[10px] text-stone-400 shrink-0 font-mono">
+                      {s.time}
+                    </span>
                   </div>
                   <p className="text-stone-500 text-[11px] mt-0.5">{s.desc}</p>
                 </div>
@@ -154,7 +184,7 @@ export default function StandardShippingTimelineModal({ orderId, initialOrder, o
               disabled={isSubmitting}
               className="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition shadow"
             >
-              {isSubmitting ? 'Đang xác nhận...' : 'Đã Nhận Được Sách'}
+              {isSubmitting ? "Đang xác nhận..." : "Đã Nhận Được Sách"}
             </button>
           )}
 

@@ -1,11 +1,14 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from "react";
 
 const ERROR_MESSAGES = {
-  'not-allowed': 'Vui lòng cấp quyền truy cập Micro trên trình duyệt để sử dụng tìm kiếm giọng nói.',
-  'no-speech': 'Không nghe thấy giọng nói. Vui lòng nói to hơn hoặc thử lại.',
-  'network': 'Lỗi kết nối mạng khi xử lý giọng nói. Vui lòng kiểm tra đường truyền.',
-  'audio-capture': 'Không tìm thấy thiết bị thu âm (Micro). Vui lòng kiểm tra kết nối phần cứng.',
-  'aborted': 'Đã dừng thu âm giọng nói.',
+  "not-allowed":
+    "Vui lòng cấp quyền truy cập Micro trên trình duyệt để sử dụng tìm kiếm giọng nói.",
+  "no-speech": "Không nghe thấy giọng nói. Vui lòng nói to hơn hoặc thử lại.",
+  network:
+    "Lỗi kết nối mạng khi xử lý giọng nói. Vui lòng kiểm tra đường truyền.",
+  "audio-capture":
+    "Không tìm thấy thiết bị thu âm (Micro). Vui lòng kiểm tra kết nối phần cứng.",
+  aborted: "Đã dừng thu âm giọng nói.",
 };
 
 export function useSpeechRecognition({ onResult, onError }) {
@@ -25,11 +28,12 @@ export function useSpeechRecognition({ onResult, onError }) {
   }, [onError]);
 
   useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       setHasSupport(true);
       const recognition = new SpeechRecognition();
-      recognition.lang = 'vi-VN';
+      recognition.lang = "vi-VN";
       recognition.continuous = false;
       recognition.interimResults = false;
 
@@ -43,10 +47,11 @@ export function useSpeechRecognition({ onResult, onError }) {
 
       recognition.onerror = (event) => {
         setIsListening(false);
-        const rawErr = event.error || 'unknown';
+        const rawErr = event.error || "unknown";
         // Bỏ qua lỗi aborted khi người dùng chủ động bấm dừng
-        if (rawErr === 'aborted') return;
-        const friendlyMsg = ERROR_MESSAGES[rawErr] || `Lỗi nhận diện giọng nói: ${rawErr}`;
+        if (rawErr === "aborted") return;
+        const friendlyMsg =
+          ERROR_MESSAGES[rawErr] || `Lỗi nhận diện giọng nói: ${rawErr}`;
         if (onErrorRef.current) {
           onErrorRef.current(friendlyMsg);
         }

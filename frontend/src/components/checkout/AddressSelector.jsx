@@ -1,29 +1,32 @@
-import React, { useState, useEffect } from 'react';
-import { MapPin, Plus, Check } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import React, { useState, useEffect } from "react";
+import { MapPin, Plus, Check } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 
-export default function AddressSelector({ selectedAddressId, onSelectAddress }) {
+export default function AddressSelector({
+  selectedAddressId,
+  onSelectAddress,
+}) {
   const { user } = useAuth();
   const [addresses, setAddresses] = useState([]);
   const [isAddingNew, setIsAddingNew] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newPhone, setNewPhone] = useState('');
-  const [newAddress, setNewAddress] = useState('');
+  const [newName, setNewName] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [newAddress, setNewAddress] = useState("");
 
   // Tự động tải địa chỉ từ thông tin hồ sơ của tài khoản đang đăng nhập
   useEffect(() => {
     if (!user) {
       setAddresses([]);
-      if (onSelectAddress) onSelectAddress('', null);
+      if (onSelectAddress) onSelectAddress("", null);
       return;
     }
 
     const list = [];
     if (user.shipping_address) {
       list.push({
-        id: 'addr_profile_primary',
-        name: user.full_name || 'Khách hàng BookHaven',
-        phone: user.phone || '',
+        id: "addr_profile_primary",
+        name: user.full_name || "Khách hàng BookHaven",
+        phone: user.phone || "",
         address: user.shipping_address,
         isDefault: true,
       });
@@ -33,7 +36,7 @@ export default function AddressSelector({ selectedAddressId, onSelectAddress }) 
     if (list.length > 0) {
       if (onSelectAddress) onSelectAddress(list[0].id, list[0]);
     } else {
-      if (onSelectAddress) onSelectAddress('', null);
+      if (onSelectAddress) onSelectAddress("", null);
     }
   }, [user]);
 
@@ -42,7 +45,7 @@ export default function AddressSelector({ selectedAddressId, onSelectAddress }) 
     if (!newName || !newPhone || !newAddress) return;
 
     const newAddrObj = {
-      id: 'addr_' + Date.now(),
+      id: "addr_" + Date.now(),
       name: newName,
       phone: newPhone,
       address: newAddress,
@@ -53,9 +56,9 @@ export default function AddressSelector({ selectedAddressId, onSelectAddress }) 
     setAddresses(updated);
     if (onSelectAddress) onSelectAddress(newAddrObj.id, newAddrObj);
     setIsAddingNew(false);
-    setNewName('');
-    setNewPhone('');
-    setNewAddress('');
+    setNewName("");
+    setNewPhone("");
+    setNewAddress("");
   };
 
   const handleSelect = (addr) => {
@@ -77,14 +80,16 @@ export default function AddressSelector({ selectedAddressId, onSelectAddress }) 
           className="text-xs font-bold text-crimson-700 hover:text-crimson-800 flex items-center gap-1 transition"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>{isAddingNew ? 'Hủy thêm' : 'Thêm địa chỉ mới'}</span>
+          <span>{isAddingNew ? "Hủy thêm" : "Thêm địa chỉ mới"}</span>
         </button>
       </div>
 
       {/* Address List */}
       {addresses.length === 0 && !isAddingNew ? (
         <div className="py-6 text-center text-stone-500 text-xs bg-stone-50 rounded-2xl border border-dashed border-stone-300 space-y-2">
-          <p className="font-medium text-stone-600">Bạn chưa lưu địa chỉ nhận hàng nào.</p>
+          <p className="font-medium text-stone-600">
+            Bạn chưa lưu địa chỉ nhận hàng nào.
+          </p>
           <button
             type="button"
             onClick={() => setIsAddingNew(true)}
@@ -103,16 +108,22 @@ export default function AddressSelector({ selectedAddressId, onSelectAddress }) 
                 onClick={() => handleSelect(addr)}
                 className={`p-4 rounded-2xl border text-left cursor-pointer transition relative flex flex-col justify-between ${
                   isSelected
-                    ? 'border-crimson-700 bg-crimson-50/30 ring-2 ring-crimson-700/20'
-                    : 'border-stone-200 bg-white hover:border-stone-300'
+                    ? "border-crimson-700 bg-crimson-50/30 ring-2 ring-crimson-700/20"
+                    : "border-stone-200 bg-white hover:border-stone-300"
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="font-bold text-xs text-stone-900">{addr.name}</span>
-                    <span className="text-[11px] text-stone-500 font-mono">{addr.phone}</span>
+                    <span className="font-bold text-xs text-stone-900">
+                      {addr.name}
+                    </span>
+                    <span className="text-[11px] text-stone-500 font-mono">
+                      {addr.phone}
+                    </span>
                   </div>
-                  <p className="text-xs text-stone-600 line-clamp-2">{addr.address}</p>
+                  <p className="text-xs text-stone-600 line-clamp-2">
+                    {addr.address}
+                  </p>
                 </div>
 
                 <div className="flex items-center justify-between mt-3 pt-2 border-t border-stone-100">
@@ -135,7 +146,10 @@ export default function AddressSelector({ selectedAddressId, onSelectAddress }) 
 
       {/* Add New Form */}
       {isAddingNew && (
-        <form onSubmit={handleAddNew} className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+        <form
+          onSubmit={handleAddNew}
+          className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3"
+        >
           <h4 className="text-xs font-bold text-stone-800">Thêm Địa Chỉ Mới</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input

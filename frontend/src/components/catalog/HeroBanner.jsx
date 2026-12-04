@@ -1,13 +1,13 @@
-import React from 'react';
-import { ArrowRight, Compass } from 'lucide-react';
-import chuaMotCotImg from '../../assets/chua_mot_cot.jpg';
+import React from "react";
+import { ArrowRight, Compass } from "lucide-react";
+import chuaMotCotImg from "../../assets/chua_mot_cot.jpg";
 
 export default function HeroBanner() {
   const handleExplore = (e) => {
     e.preventDefault();
-    const el = document.getElementById('books-grid');
+    const el = document.getElementById("books-grid");
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
   return (
@@ -36,13 +36,18 @@ export default function HeroBanner() {
         {/* Elegant Serif Headline */}
         <h1 className="font-serif-title text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold leading-tight mb-4 text-stone-100 drop-shadow">
           Những Câu Chuyện <br />
-          <span className="text-crimson-500 italic font-serif">Lay Động Tâm Hồn</span>{' '}
+          <span className="text-crimson-500 italic font-serif">
+            Lay Động Tâm Hồn
+          </span>{" "}
           <span className="text-stone-100">& Tri Thức Bất Tận</span>
         </h1>
 
         {/* Crisp Subtitle */}
         <p className="text-xs sm:text-sm text-stone-300 font-light leading-relaxed mb-6 max-w-xl drop-shadow">
-          Chào mừng bạn đến với <strong>BookHaven</strong> — không gian sách tuyển chọn, quy tụ các ấn bản sưu tầm và giấy mỹ thuật cao cấp. Trải nghiệm hệ thống giao vận bằng Drone thế hệ mới và tư vấn sách thông minh cùng Trợ lý ảo AI BookHaven.
+          Chào mừng bạn đến với <strong>BookHaven</strong> — không gian sách
+          tuyển chọn, quy tụ các ấn bản sưu tầm và giấy mỹ thuật cao cấp. Trải
+          nghiệm hệ thống giao vận bằng Drone thế hệ mới và tư vấn sách thông
+          minh cùng Trợ lý ảo AI BookHaven.
         </p>
 
         {/* Single Modern CTA Button */}

@@ -1,24 +1,24 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import AnnouncementBar from './components/layout/AnnouncementBar';
-import Navbar from './components/layout/Navbar';
-import Footer from './components/layout/Footer';
-import HeroBanner from './components/catalog/HeroBanner';
-import CategorySidebar from './components/catalog/CategorySidebar';
-import BookGrid from './components/catalog/BookGrid';
-import SearchResultsBanner from './components/search/SearchResultsBanner';
-import BookDetailView from './components/detail/BookDetailView';
-import CheckoutView from './components/checkout/CheckoutView';
-import PaymentView from './components/payment/PaymentView';
-import OrderSuccessView from './components/orders/OrderSuccessView';
-import OrdersView from './components/orders/OrdersView';
-import AdminPortalView from './components/admin/AdminPortalView';
-import CartDrawer from './components/cart/CartDrawer';
-import BookieChatDrawer from './components/chatbot/BookieChatDrawer';
-import AuthModal from './components/auth/AuthModal';
-import { Bot } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import AnnouncementBar from "./components/layout/AnnouncementBar";
+import Navbar from "./components/layout/Navbar";
+import Footer from "./components/layout/Footer";
+import HeroBanner from "./components/catalog/HeroBanner";
+import CategorySidebar from "./components/catalog/CategorySidebar";
+import BookGrid from "./components/catalog/BookGrid";
+import SearchResultsBanner from "./components/search/SearchResultsBanner";
+import BookDetailView from "./components/detail/BookDetailView";
+import CheckoutView from "./components/checkout/CheckoutView";
+import PaymentView from "./components/payment/PaymentView";
+import OrderSuccessView from "./components/orders/OrderSuccessView";
+import OrdersView from "./components/orders/OrdersView";
+import AdminPortalView from "./components/admin/AdminPortalView";
+import CartDrawer from "./components/cart/CartDrawer";
+import BookieChatDrawer from "./components/chatbot/BookieChatDrawer";
+import AuthModal from "./components/auth/AuthModal";
+import { Bot } from "lucide-react";
 
-import { catalogApi, searchApi } from './api';
-import { useToast } from './context/ToastContext';
+import { catalogApi, searchApi } from "./api";
+import { useToast } from "./context/ToastContext";
 
 const PAGE_SIZE = 12;
 
@@ -26,20 +26,30 @@ export default function App() {
   const { showToast } = useToast();
 
   // Navigation State
-  const [currentView, setCurrentView] = useState({ view: 'catalog', params: {} });
+  const [currentView, setCurrentView] = useState({
+    view: "catalog",
+    params: {},
+  });
 
   // Catalog & Search State
   const [categories, setCategories] = useState([]);
   const [books, setBooks] = useState([]);
   const [totalBooks, setTotalBooks] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [activeCategory, setActiveCategory] = useState('');
-  const [priceFilter, setPriceFilter] = useState({ preset: 'all', min: null, max: null });
+  const [activeCategory, setActiveCategory] = useState("");
+  const [priceFilter, setPriceFilter] = useState({
+    preset: "all",
+    min: null,
+    max: null,
+  });
   const [onlyDrone, setOnlyDrone] = useState(false);
-  const [activeSort, setActiveSort] = useState('default');
-  const [searchMode, setSearchMode] = useState('KEYWORD'); // 'KEYWORD' | 'SEMANTIC'
-  const [searchQuery, setSearchQuery] = useState('');
-  const [submittedSearch, setSubmittedSearch] = useState({ query: '', mode: 'KEYWORD' });
+  const [activeSort, setActiveSort] = useState("default");
+  const [searchMode, setSearchMode] = useState("KEYWORD"); // 'KEYWORD' | 'SEMANTIC'
+  const [searchQuery, setSearchQuery] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState({
+    query: "",
+    mode: "KEYWORD",
+  });
   const [hasSearched, setHasSearched] = useState(false);
 
   // Đếm số lượng sách theo thể loại từ dữ liệu server (/api/categories)
@@ -54,16 +64,17 @@ export default function App() {
   }, [categories]);
 
   const hasActiveFilters = Boolean(
-    activeCategory ||
-    priceFilter.preset !== 'all' ||
-    onlyDrone ||
-    hasSearched
+    activeCategory || priceFilter.preset !== "all" || onlyDrone || hasSearched,
   );
 
   const handleSelectCategory = (categoryId) => {
     setActiveCategory(categoryId);
     setCurrentPage(1);
-    if (hasSearched && submittedSearch.mode === 'KEYWORD' && submittedSearch.query) {
+    if (
+      hasSearched &&
+      submittedSearch.mode === "KEYWORD" &&
+      submittedSearch.query
+    ) {
       searchApi
         .searchKeyword(submittedSearch.query, categoryId || null, null, 20)
         .then((res) => {
@@ -71,27 +82,27 @@ export default function App() {
           setBooks(results);
           setTotalBooks(results.length);
         })
-        .catch((err) => showToast(err.message, 'error'));
+        .catch((err) => showToast(err.message, "error"));
     }
   };
 
   const handleSelectPricePreset = (preset) => {
     setCurrentPage(1);
-    if (preset === 'under100') {
+    if (preset === "under100") {
       setPriceFilter({ preset, min: 0, max: 100000 });
-    } else if (preset === '100to200') {
+    } else if (preset === "100to200") {
       setPriceFilter({ preset, min: 100000, max: 200000 });
-    } else if (preset === 'above200') {
+    } else if (preset === "above200") {
       setPriceFilter({ preset, min: 200000, max: null });
     } else {
-      setPriceFilter({ preset: 'all', min: null, max: null });
+      setPriceFilter({ preset: "all", min: null, max: null });
     }
   };
 
   const handleApplyCustomPrice = (min, max) => {
     setCurrentPage(1);
     setPriceFilter({
-      preset: 'custom',
+      preset: "custom",
       min: min !== null ? min : null,
       max: max !== null ? max : null,
     });
@@ -112,94 +123,103 @@ export default function App() {
 
   // Router parsing logic (Hỗ trợ cả HTML5 Clean URL pathname lẫn Hash route)
   const parseRoute = useCallback(() => {
-    const rawPath = window.location.pathname.replace(/\/+$/, '') || '/';
-    let hash = window.location.hash || '';
-    if (hash.startsWith('#/')) {
-      hash = '#' + hash.slice(2);
+    const rawPath = window.location.pathname.replace(/\/+$/, "") || "/";
+    let hash = window.location.hash || "";
+    if (hash.startsWith("#/")) {
+      hash = "#" + hash.slice(2);
     }
 
     if (
-      rawPath === '/admin' ||
-      rawPath === '/admin/login' ||
-      rawPath.startsWith('/admin/') ||
-      hash === '#admin' ||
-      hash === '#admin/login'
+      rawPath === "/admin" ||
+      rawPath === "/admin/login" ||
+      rawPath.startsWith("/admin/") ||
+      hash === "#admin" ||
+      hash === "#admin/login"
     ) {
-      setCurrentView({ view: 'admin', params: {} });
-    } else if (rawPath === '/orders' || hash === '#orders') {
-      setCurrentView({ view: 'orders', params: {} });
-    } else if (rawPath === '/checkout' || hash === '#checkout') {
-      setCurrentView({ view: 'checkout', params: {} });
-    } else if (rawPath.startsWith('/book/') || hash.startsWith('#book/')) {
-      const bookId = rawPath.startsWith('/book/')
-        ? rawPath.replace('/book/', '')
-        : hash.replace('#book/', '');
-      setCurrentView({ view: 'book-detail', params: { id: bookId } });
-    } else if (rawPath.startsWith('/payment/') || hash.startsWith('#payment/')) {
-      const orderId = rawPath.startsWith('/payment/')
-        ? rawPath.replace('/payment/', '')
-        : hash.replace('#payment/', '');
-      setCurrentView({ view: 'payment', params: { orderId } });
-    } else if (rawPath.startsWith('/order-success/') || hash.startsWith('#order-success/')) {
-      const orderId = rawPath.startsWith('/order-success/')
-        ? rawPath.replace('/order-success/', '')
-        : hash.replace('#order-success/', '');
-      setCurrentView({ view: 'order-success', params: { orderId } });
+      setCurrentView({ view: "admin", params: {} });
+    } else if (rawPath === "/orders" || hash === "#orders") {
+      setCurrentView({ view: "orders", params: {} });
+    } else if (rawPath === "/checkout" || hash === "#checkout") {
+      setCurrentView({ view: "checkout", params: {} });
+    } else if (rawPath.startsWith("/book/") || hash.startsWith("#book/")) {
+      const bookId = rawPath.startsWith("/book/")
+        ? rawPath.replace("/book/", "")
+        : hash.replace("#book/", "");
+      setCurrentView({ view: "book-detail", params: { id: bookId } });
+    } else if (
+      rawPath.startsWith("/payment/") ||
+      hash.startsWith("#payment/")
+    ) {
+      const orderId = rawPath.startsWith("/payment/")
+        ? rawPath.replace("/payment/", "")
+        : hash.replace("#payment/", "");
+      setCurrentView({ view: "payment", params: { orderId } });
+    } else if (
+      rawPath.startsWith("/order-success/") ||
+      hash.startsWith("#order-success/")
+    ) {
+      const orderId = rawPath.startsWith("/order-success/")
+        ? rawPath.replace("/order-success/", "")
+        : hash.replace("#order-success/", "");
+      setCurrentView({ view: "order-success", params: { orderId } });
     } else {
-      setCurrentView({ view: 'catalog', params: {} });
+      setCurrentView({ view: "catalog", params: {} });
     }
 
     // Không ép cuộn lên đỉnh nếu đang nhảy đến neo nội bộ
-    if (hash === '#books-grid' || hash === '#catalog-results-anchor') {
+    if (hash === "#books-grid" || hash === "#catalog-results-anchor") {
       return;
     }
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   useEffect(() => {
-    window.addEventListener('hashchange', parseRoute);
-    window.addEventListener('popstate', parseRoute);
+    window.addEventListener("hashchange", parseRoute);
+    window.addEventListener("popstate", parseRoute);
     parseRoute();
     return () => {
-      window.removeEventListener('hashchange', parseRoute);
-      window.removeEventListener('popstate', parseRoute);
+      window.removeEventListener("hashchange", parseRoute);
+      window.removeEventListener("popstate", parseRoute);
     };
   }, [parseRoute]);
 
-  const navigate = useCallback((viewName, params = {}) => {
-    let targetPath = '/';
-    let targetHash = '#catalog';
+  const navigate = useCallback(
+    (viewName, params = {}) => {
+      let targetPath = "/";
+      let targetHash = "#catalog";
 
-    if (viewName === 'catalog') {
-      targetPath = '/';
-      targetHash = '#catalog';
-    } else if (viewName === 'book-detail' && params.id) {
-      targetPath = `/book/${params.id}`;
-      targetHash = `#book/${params.id}`;
-    } else if (viewName === 'checkout') {
-      targetPath = '/checkout';
-      targetHash = '#checkout';
-    } else if (viewName === 'payment' && params.orderId) {
-      targetPath = `/payment/${params.orderId}`;
-      targetHash = `#payment/${params.orderId}`;
-    } else if (viewName === 'order-success' && params.orderId) {
-      targetPath = `/order-success/${params.orderId}`;
-      targetHash = `#order-success/${params.orderId}`;
-    } else if (viewName === 'orders') {
-      targetPath = '/orders';
-      targetHash = '#orders';
-    } else if (viewName === 'admin') {
-      targetPath = '/admin';
-      targetHash = '#admin';
-    }
+      if (viewName === "catalog") {
+        targetPath = "/";
+        targetHash = "#catalog";
+      } else if (viewName === "book-detail" && params.id) {
+        targetPath = `/book/${params.id}`;
+        targetHash = `#book/${params.id}`;
+      } else if (viewName === "checkout") {
+        targetPath = "/checkout";
+        targetHash = "#checkout";
+      } else if (viewName === "payment" && params.orderId) {
+        targetPath = `/payment/${params.orderId}`;
+        targetHash = `#payment/${params.orderId}`;
+      } else if (viewName === "order-success" && params.orderId) {
+        targetPath = `/order-success/${params.orderId}`;
+        targetHash = `#order-success/${params.orderId}`;
+      } else if (viewName === "orders") {
+        targetPath = "/orders";
+        targetHash = "#orders";
+      } else if (viewName === "admin") {
+        targetPath = "/admin";
+        targetHash = "#admin";
+      }
 
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState(null, '', targetPath);
-    }
-    window.location.hash = targetHash;
-    parseRoute();
-  }, [parseRoute]);
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState(null, "", targetPath);
+      }
+      window.location.hash = targetHash;
+      parseRoute();
+    },
+    [parseRoute],
+  );
 
   // Server-side Catalog Loading (lọc, sắp xếp & phân trang trên server)
   const loadCatalogBooks = useCallback(async () => {
@@ -209,17 +229,25 @@ export default function App() {
         min_price: priceFilter.min,
         max_price: priceFilter.max,
         max_weight: onlyDrone ? 2000 : undefined,
-        sort: activeSort !== 'default' ? activeSort : undefined,
+        sort: activeSort !== "default" ? activeSort : undefined,
         limit: PAGE_SIZE,
         offset: (currentPage - 1) * PAGE_SIZE,
       });
       setBooks(data.books || []);
       setTotalBooks(data.total ?? (data.books || []).length);
     } catch (err) {
-      console.error('Error loading books:', err);
-      showToast('Không thể kết nối đến máy chủ lấy danh mục sách', 'error');
+      console.error("Error loading books:", err);
+      showToast("Không thể kết nối đến máy chủ lấy danh mục sách", "error");
     }
-  }, [activeCategory, priceFilter.min, priceFilter.max, onlyDrone, activeSort, currentPage, showToast]);
+  }, [
+    activeCategory,
+    priceFilter.min,
+    priceFilter.max,
+    onlyDrone,
+    activeSort,
+    currentPage,
+    showToast,
+  ]);
 
   useEffect(() => {
     catalogApi
@@ -237,16 +265,18 @@ export default function App() {
   // Smooth scroll to catalog results
   const scrollToResults = () => {
     setTimeout(() => {
-      const el = document.getElementById('catalog-results-anchor') || document.getElementById('books-grid');
+      const el =
+        document.getElementById("catalog-results-anchor") ||
+        document.getElementById("books-grid");
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }, 150);
   };
 
   // Search Action
   const handleSearch = async (query, mode) => {
-    const q = (query || '').trim();
+    const q = (query || "").trim();
     if (!q) {
       resetFilters();
       return;
@@ -254,17 +284,22 @@ export default function App() {
 
     try {
       let results = [];
-      if (mode === 'SEMANTIC') {
+      if (mode === "SEMANTIC") {
         const res = await searchApi.searchSemantic(q);
         results = res.results || [];
       } else {
-        const res = await searchApi.searchKeyword(q, activeCategory || null, null, 20);
+        const res = await searchApi.searchKeyword(
+          q,
+          activeCategory || null,
+          null,
+          20,
+        );
         results = res.results || [];
       }
 
-      navigate('catalog');
+      navigate("catalog");
       setCurrentPage(1);
-      setPriceFilter({ preset: 'all', min: null, max: null });
+      setPriceFilter({ preset: "all", min: null, max: null });
       setOnlyDrone(false);
       setBooks(results);
       setTotalBooks(results.length);
@@ -272,39 +307,42 @@ export default function App() {
       setHasSearched(true);
       scrollToResults();
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message, "error");
     }
   };
 
   // Image Search Action
   const handleImageMatch = (book) => {
-    navigate('catalog');
+    navigate("catalog");
     setCurrentPage(1);
-    setActiveCategory('');
-    setPriceFilter({ preset: 'all', min: null, max: null });
+    setActiveCategory("");
+    setPriceFilter({ preset: "all", min: null, max: null });
     setOnlyDrone(false);
     const matched = book ? [book] : [];
     setBooks(matched);
     setTotalBooks(matched.length);
-    setSubmittedSearch({ query: book?.title || 'Ảnh bìa tải lên', mode: 'IMAGE' });
+    setSubmittedSearch({
+      query: book?.title || "Ảnh bìa tải lên",
+      mode: "IMAGE",
+    });
     setHasSearched(true);
     scrollToResults();
   };
 
   // Reset Filters
   const resetFilters = () => {
-    setActiveCategory('');
-    setPriceFilter({ preset: 'all', min: null, max: null });
+    setActiveCategory("");
+    setPriceFilter({ preset: "all", min: null, max: null });
     setOnlyDrone(false);
-    setActiveSort('default');
+    setActiveSort("default");
     setCurrentPage(1);
-    setSearchQuery('');
-    setSubmittedSearch({ query: '', mode: 'KEYWORD' });
+    setSearchQuery("");
+    setSubmittedSearch({ query: "", mode: "KEYWORD" });
     setHasSearched(false);
   };
 
   // Nếu đang ở cổng Quản Trị: Trả về Khung giao diện Admin độc lập (Ẩn hoàn toàn Navbar khách, giỏ hàng, chatbot)
-  if (currentView.view === 'admin') {
+  if (currentView.view === "admin") {
     return <AdminPortalView onNavigate={navigate} />;
   }
 
@@ -324,7 +362,7 @@ export default function App() {
 
       {/* Main View Router Content */}
       <main className="flex-1">
-        {currentView.view === 'catalog' && (
+        {currentView.view === "catalog" && (
           <div className="max-w-7xl mx-auto px-4 py-8 animate-fadeIn">
             {/* Hero banner */}
             <HeroBanner />
@@ -369,41 +407,41 @@ export default function App() {
                 onlyDrone={onlyDrone}
                 activeSort={activeSort}
                 onSortChange={handleSortChange}
-                onSelectBook={(bookId) => navigate('book-detail', { id: bookId })}
+                onSelectBook={(bookId) =>
+                  navigate("book-detail", { id: bookId })
+                }
                 onResetFilters={resetFilters}
               />
             </div>
           </div>
         )}
 
-        {currentView.view === 'book-detail' && (
+        {currentView.view === "book-detail" && (
           <BookDetailView
             bookId={currentView.params.id}
             onNavigate={navigate}
           />
         )}
 
-        {currentView.view === 'checkout' && (
+        {currentView.view === "checkout" && (
           <CheckoutView onNavigate={navigate} />
         )}
 
-        {currentView.view === 'payment' && (
+        {currentView.view === "payment" && (
           <PaymentView
             orderId={currentView.params.orderId}
             onNavigate={navigate}
           />
         )}
 
-        {currentView.view === 'order-success' && (
+        {currentView.view === "order-success" && (
           <OrderSuccessView
             orderId={currentView.params.orderId}
             onNavigate={navigate}
           />
         )}
 
-        {currentView.view === 'orders' && (
-          <OrdersView onNavigate={navigate} />
-        )}
+        {currentView.view === "orders" && <OrdersView onNavigate={navigate} />}
       </main>
 
       {/* Footer */}
@@ -414,7 +452,7 @@ export default function App() {
       <BookieChatDrawer
         isOpen={isChatOpen}
         onClose={() => setIsChatOpen(false)}
-        onSelectBook={(bookId) => navigate('book-detail', { id: bookId })}
+        onSelectBook={(bookId) => navigate("book-detail", { id: bookId })}
       />
       <AuthModal />
 

@@ -1,19 +1,19 @@
-import React, { useState } from 'react';
-import { Filter, RotateCcw, Zap, Tag, DollarSign } from 'lucide-react';
+import React, { useState } from "react";
+import { Filter, RotateCcw, Zap, Tag, DollarSign } from "lucide-react";
 
 const PRICE_PRESETS = [
-  { id: 'all', label: 'Tất cả mức giá' },
-  { id: 'under100', label: 'Dưới 100.000 đ' },
-  { id: '100to200', label: '100.000 đ - 200.000 đ' },
-  { id: 'above200', label: 'Trên 200.000 đ' },
+  { id: "all", label: "Tất cả mức giá" },
+  { id: "under100", label: "Dưới 100.000 đ" },
+  { id: "100to200", label: "100.000 đ - 200.000 đ" },
+  { id: "above200", label: "Trên 200.000 đ" },
 ];
 
 export default function CategorySidebar({
   categories = [],
   categoryCounts = {},
-  activeCategory = '',
+  activeCategory = "",
   onSelectCategory,
-  priceFilter = { preset: 'all', min: null, max: null },
+  priceFilter = { preset: "all", min: null, max: null },
   onSelectPricePreset,
   onApplyCustomPrice,
   onlyDrone = false,
@@ -21,12 +21,15 @@ export default function CategorySidebar({
   hasActiveFilters = false,
   onResetFilters,
 }) {
-  const [customMin, setCustomMin] = useState('');
-  const [customMax, setCustomMax] = useState('');
+  const [customMin, setCustomMin] = useState("");
+  const [customMax, setCustomMax] = useState("");
 
   const handleApplyCustom = (e) => {
     e.preventDefault();
-    onApplyCustomPrice(customMin ? Number(customMin) : null, customMax ? Number(customMax) : null);
+    onApplyCustomPrice(
+      customMin ? Number(customMin) : null,
+      customMax ? Number(customMax) : null,
+    );
   };
 
   return (
@@ -42,8 +45,8 @@ export default function CategorySidebar({
         {hasActiveFilters && (
           <button
             onClick={() => {
-              setCustomMin('');
-              setCustomMax('');
+              setCustomMin("");
+              setCustomMax("");
               onResetFilters();
             }}
             title="Đặt lại toàn bộ bộ lọc"
@@ -68,19 +71,19 @@ export default function CategorySidebar({
           {/* Chip Tất cả */}
           <button
             type="button"
-            onClick={() => onSelectCategory('')}
+            onClick={() => onSelectCategory("")}
             className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 flex items-center gap-1.5 border ${
               !activeCategory
-                ? 'bg-crimson-700 text-white font-bold border-crimson-700 shadow-sm shadow-crimson-900/20 scale-[1.02]'
-                : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200'
+                ? "bg-crimson-700 text-white font-bold border-crimson-700 shadow-sm shadow-crimson-900/20 scale-[1.02]"
+                : "bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200"
             }`}
           >
             <span>Tất cả</span>
             <span
               className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
                 !activeCategory
-                  ? 'bg-white/20 text-white'
-                  : 'bg-stone-200 text-stone-600'
+                  ? "bg-white/20 text-white"
+                  : "bg-stone-200 text-stone-600"
               }`}
             >
               {categoryCounts.all || 0}
@@ -98,16 +101,16 @@ export default function CategorySidebar({
                 onClick={() => onSelectCategory(c.category_id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 flex items-center gap-1.5 border text-left ${
                   isSelected
-                    ? 'bg-crimson-700 text-white font-bold border-crimson-700 shadow-sm shadow-crimson-900/20 scale-[1.02]'
-                    : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200'
+                    ? "bg-crimson-700 text-white font-bold border-crimson-700 shadow-sm shadow-crimson-900/20 scale-[1.02]"
+                    : "bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200"
                 }`}
               >
                 <span>{c.category_name}</span>
                 <span
                   className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
                     isSelected
-                      ? 'bg-white/20 text-white'
-                      : 'bg-stone-200 text-stone-600'
+                      ? "bg-white/20 text-white"
+                      : "bg-stone-200 text-stone-600"
                   }`}
                 >
                   {count}
@@ -122,13 +125,15 @@ export default function CategorySidebar({
       <div
         className={`p-4 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 shadow-sm ${
           onlyDrone
-            ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20'
-            : 'border-stone-200 bg-white hover:border-stone-300'
+            ? "border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20"
+            : "border-stone-200 bg-white hover:border-stone-300"
         }`}
       >
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 mb-0.5">
-            <Zap className={`w-3.5 h-3.5 ${onlyDrone ? 'text-emerald-600 fill-emerald-600' : 'text-amber-500'}`} />
+            <Zap
+              className={`w-3.5 h-3.5 ${onlyDrone ? "text-emerald-600 fill-emerald-600" : "text-amber-500"}`}
+            />
             <h4 className="text-xs font-bold text-stone-900">
               Giao Hỏa Tốc Drone
             </h4>
@@ -142,13 +147,13 @@ export default function CategorySidebar({
           type="button"
           onClick={onToggleDrone}
           className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors duration-300 ${
-            onlyDrone ? 'bg-emerald-500' : 'bg-stone-300'
+            onlyDrone ? "bg-emerald-500" : "bg-stone-300"
           }`}
-          title={onlyDrone ? 'Tắt lọc Drone' : 'Bật lọc Drone'}
+          title={onlyDrone ? "Tắt lọc Drone" : "Bật lọc Drone"}
         >
           <div
             className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-300 ${
-              onlyDrone ? 'translate-x-5' : 'translate-x-0'
+              onlyDrone ? "translate-x-5" : "translate-x-0"
             }`}
           />
         </button>
@@ -177,13 +182,19 @@ export default function CategorySidebar({
                   name="price-preset"
                   checked={isSelected}
                   onChange={() => {
-                    setCustomMin('');
-                    setCustomMax('');
+                    setCustomMin("");
+                    setCustomMax("");
                     onSelectPricePreset(p.id);
                   }}
                   className="text-crimson-700 focus:ring-crimson-700 rounded-full"
                 />
-                <span className={isSelected ? 'font-bold text-crimson-700' : 'font-medium group-hover:text-stone-900'}>
+                <span
+                  className={
+                    isSelected
+                      ? "font-bold text-crimson-700"
+                      : "font-medium group-hover:text-stone-900"
+                  }
+                >
                   {p.label}
                 </span>
               </label>

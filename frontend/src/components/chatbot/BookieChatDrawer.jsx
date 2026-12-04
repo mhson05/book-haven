@@ -1,24 +1,24 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { X, Send, Sparkles, ShoppingCart, Bot } from 'lucide-react';
-import { chatbotApi, formatVND } from '../../api';
-import { useCart } from '../../context/CartContext';
+import React, { useState, useRef, useEffect } from "react";
+import { X, Send, Sparkles, ShoppingCart, Bot } from "lucide-react";
+import { chatbotApi, formatVND } from "../../api";
+import { useCart } from "../../context/CartContext";
 
 export default function BookieChatDrawer({ isOpen, onClose, onSelectBook }) {
   const { addToCart } = useCart();
   const [messages, setMessages] = useState([
     {
-      id: 'welcome',
-      sender: 'ai',
-      text: 'Xin chào bạn! Tôi là Trợ lý AI BookHaven ✨ — Tôi nắm rõ toàn bộ kho sách thực tế và quy cách ấn bản hiện có. Bạn đang tìm kiếm tác phẩm hay chủ đề nào?',
+      id: "welcome",
+      sender: "ai",
+      text: "Xin chào bạn! Tôi là Trợ lý AI BookHaven ✨ — Tôi nắm rõ toàn bộ kho sách thực tế và quy cách ấn bản hiện có. Bạn đang tìm kiếm tác phẩm hay chủ đề nào?",
       books: [],
     },
   ]);
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState("");
   const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   useEffect(() => {
@@ -32,21 +32,22 @@ export default function BookieChatDrawer({ isOpen, onClose, onSelectBook }) {
     if (!textToSend || isSending) return;
 
     const userMsg = {
-      id: 'msg_' + Date.now(),
-      sender: 'user',
+      id: "msg_" + Date.now(),
+      sender: "user",
       text: textToSend,
     };
 
     setMessages((prev) => [...prev, userMsg]);
-    setInputValue('');
+    setInputValue("");
     setIsSending(true);
 
     try {
       const res = await chatbotApi.sendMessage(textToSend);
       const aiMsg = {
-        id: 'msg_ai_' + Date.now(),
-        sender: 'ai',
-        text: res.reply || 'Dạ tôi đã tìm thấy một số tác phẩm phù hợp trong kho:',
+        id: "msg_ai_" + Date.now(),
+        sender: "ai",
+        text:
+          res.reply || "Dạ tôi đã tìm thấy một số tác phẩm phù hợp trong kho:",
         books: res.suggested_books || res.recommended_books || [],
       };
       setMessages((prev) => [...prev, aiMsg]);
@@ -54,9 +55,9 @@ export default function BookieChatDrawer({ isOpen, onClose, onSelectBook }) {
       setMessages((prev) => [
         ...prev,
         {
-          id: 'msg_err_' + Date.now(),
-          sender: 'ai',
-          text: 'Xin lỗi bạn, kết nối trợ lý ảo gặp gián đoạn: ' + err.message,
+          id: "msg_err_" + Date.now(),
+          sender: "ai",
+          text: "Xin lỗi bạn, kết nối trợ lý ảo gặp gián đoạn: " + err.message,
         },
       ]);
     } finally {
@@ -119,9 +120,9 @@ export default function BookieChatDrawer({ isOpen, onClose, onSelectBook }) {
             {messages.map((msg) => (
               <div
                 key={msg.id}
-                className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                className={`flex gap-2.5 ${msg.sender === "user" ? "justify-end" : "justify-start"}`}
               >
-                {msg.sender === 'ai' && (
+                {msg.sender === "ai" && (
                   <div className="w-7 h-7 rounded-full bg-crimson-700 text-white flex items-center justify-center text-xs shrink-0 mt-1 shadow-sm">
                     <Bot className="w-4 h-4 text-white" />
                   </div>
@@ -129,9 +130,9 @@ export default function BookieChatDrawer({ isOpen, onClose, onSelectBook }) {
 
                 <div
                   className={`max-w-[85%] rounded-2xl p-3.5 text-xs leading-relaxed ${
-                    msg.sender === 'user'
-                      ? 'bg-crimson-700 text-white rounded-br-none'
-                      : 'bg-stone-100 text-stone-800 rounded-bl-none border border-stone-200'
+                    msg.sender === "user"
+                      ? "bg-crimson-700 text-white rounded-br-none"
+                      : "bg-stone-100 text-stone-800 rounded-bl-none border border-stone-200"
                   }`}
                 >
                   <p className="whitespace-pre-line">{msg.text}</p>
@@ -147,7 +148,10 @@ export default function BookieChatDrawer({ isOpen, onClose, onSelectBook }) {
                           title={`Xem chi tiết "${b.title}"`}
                           onClick={() => handleOpenBook(b.book_id)}
                           onKeyDown={(e) => {
-                            if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                            if (
+                              e.target === e.currentTarget &&
+                              (e.key === "Enter" || e.key === " ")
+                            ) {
                               e.preventDefault();
                               handleOpenBook(b.book_id);
                             }
@@ -159,8 +163,13 @@ export default function BookieChatDrawer({ isOpen, onClose, onSelectBook }) {
                               {b.title}
                             </h5>
                             <p className="text-[10px] text-stone-500">
-                              {b.binding_type === 'PAPERBACK' ? 'Bìa Mềm' : 'Bìa Cứng'} •{' '}
-                              <strong className="text-crimson-700">{formatVND(b.unit_price || b.price)}</strong>
+                              {b.binding_type === "PAPERBACK"
+                                ? "Bìa Mềm"
+                                : "Bìa Cứng"}{" "}
+                              •{" "}
+                              <strong className="text-crimson-700">
+                                {formatVND(b.unit_price || b.price)}
+                              </strong>
                             </p>
                           </div>
                           <button

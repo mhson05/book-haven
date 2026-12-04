@@ -1,7 +1,14 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { cartApi } from '../api';
-import { useToast } from './ToastContext';
-import { useAuth } from './AuthContext';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+} from "react";
+import { cartApi } from "../api";
+import { useToast } from "./ToastContext";
+import { useAuth } from "./AuthContext";
 
 const CartContext = createContext(null);
 
@@ -9,7 +16,7 @@ export function CartProvider({ children }) {
   const { showToast } = useToast();
   const { token } = useAuth();
   const [cart, setCart] = useState({
-    cart_id: '',
+    cart_id: "",
     items: [],
     subtotal: 0,
     total_weight_grams: 0,
@@ -22,7 +29,7 @@ export function CartProvider({ children }) {
       const data = await cartApi.getCart();
       setCart(data);
     } catch (err) {
-      console.error('Failed to load cart:', err);
+      console.error("Failed to load cart:", err);
     }
   }, []);
 
@@ -36,15 +43,15 @@ export function CartProvider({ children }) {
       try {
         await cartApi.addToCart(editionId, quantity);
         await refreshCart();
-        showToast(`Đã thêm ${quantity} cuốn vào giỏ hàng!`, 'success');
+        showToast(`Đã thêm ${quantity} cuốn vào giỏ hàng!`, "success");
       } catch (err) {
-        showToast(err.message, 'error');
+        showToast(err.message, "error");
         throw err;
       } finally {
         setIsLoading(false);
       }
     },
-    [refreshCart, showToast]
+    [refreshCart, showToast],
   );
 
   const updateQuantity = useCallback(
@@ -57,12 +64,12 @@ export function CartProvider({ children }) {
         await cartApi.updateCartItem(editionId, quantity);
         await refreshCart();
       } catch (err) {
-        showToast(err.message, 'error');
+        showToast(err.message, "error");
       } finally {
         setIsLoading(false);
       }
     },
-    [refreshCart, showToast]
+    [refreshCart, showToast],
   );
 
   const removeItem = useCallback(
@@ -71,14 +78,14 @@ export function CartProvider({ children }) {
       try {
         await cartApi.removeCartItem(editionId);
         await refreshCart();
-        showToast('Đã xóa ấn bản khỏi giỏ hàng', 'info');
+        showToast("Đã xóa ấn bản khỏi giỏ hàng", "info");
       } catch (err) {
-        showToast(err.message, 'error');
+        showToast(err.message, "error");
       } finally {
         setIsLoading(false);
       }
     },
-    [refreshCart, showToast]
+    [refreshCart, showToast],
   );
 
   const clearCart = useCallback(async () => {
@@ -86,9 +93,9 @@ export function CartProvider({ children }) {
     try {
       const data = await cartApi.clearCart();
       setCart(data);
-      showToast('Đã xóa toàn bộ giỏ hàng', 'info');
+      showToast("Đã xóa toàn bộ giỏ hàng", "info");
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message, "error");
     } finally {
       setIsLoading(false);
     }
@@ -134,6 +141,6 @@ export function CartProvider({ children }) {
 
 export function useCart() {
   const ctx = useContext(CartContext);
-  if (!ctx) throw new Error('useCart must be used within CartProvider');
+  if (!ctx) throw new Error("useCart must be used within CartProvider");
   return ctx;
 }

@@ -1,40 +1,53 @@
-import React, { useState, useEffect } from 'react';
-import { Layers, Plus, RefreshCw, AlertCircle, BookPlus, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
-import { adminApi } from '../../api';
-import { useToast } from '../../context/ToastContext';
+import React, { useState, useEffect } from "react";
+import {
+  Layers,
+  Plus,
+  RefreshCw,
+  AlertCircle,
+  BookPlus,
+  ChevronDown,
+  ChevronUp,
+  Trash2,
+} from "lucide-react";
+import { adminApi } from "../../api";
+import { useToast } from "../../context/ToastContext";
 
 const formatBindingLabel = (bindingType, withIcon = false) => {
-  const normalized = String(bindingType || '').toUpperCase();
-  if (normalized === 'PAPERBACK') return withIcon ? '📖 Bìa Mềm' : 'Bìa Mềm';
-  if (normalized === 'HARDCOVER') return withIcon ? '📕 Bìa Cứng' : 'Bìa Cứng';
-  return withIcon ? '📦 Sản Phẩm' : 'Sản Phẩm';
+  const normalized = String(bindingType || "").toUpperCase();
+  if (normalized === "PAPERBACK") return withIcon ? "📖 Bìa Mềm" : "Bìa Mềm";
+  if (normalized === "HARDCOVER") return withIcon ? "📕 Bìa Cứng" : "Bìa Cứng";
+  return withIcon ? "📦 Sản Phẩm" : "Sản Phẩm";
 };
 
 const INITIAL_PRODUCT_FORM = {
-  name: '',
-  sku: '',
-  isbn13: '',
-  category_id: '',
-  author_id: '',
-  publisher_id: '',
+  name: "",
+  sku: "",
+  isbn13: "",
+  category_id: "",
+  author_id: "",
+  publisher_id: "",
   unit_price: 120000,
   weight_gram: 350,
   stock_on_hand: 20,
   publish_year: 2026,
-  binding_type: 'PAPERBACK',
-  description: '',
+  binding_type: "PAPERBACK",
+  description: "",
 };
 
 export default function InventoryRestockTab() {
   const { showToast } = useToast();
   const [inventory, setInventory] = useState([]);
-  const [selectedEditionId, setSelectedEditionId] = useState('');
+  const [selectedEditionId, setSelectedEditionId] = useState("");
   const [restockQty, setRestockQty] = useState(10);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const [catalogMeta, setCatalogMeta] = useState({ categories: [], authors: [], publishers: [] });
+  const [catalogMeta, setCatalogMeta] = useState({
+    categories: [],
+    authors: [],
+    publishers: [],
+  });
   const [productForm, setProductForm] = useState(INITIAL_PRODUCT_FORM);
   const [isCreating, setIsCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -48,15 +61,17 @@ export default function InventoryRestockTab() {
         const items = data.inventory || [];
         setInventory(items);
         if (items.length > 0) {
-          const stillExists = items.some((it) => String(it.product_id) === String(selectedEditionId));
+          const stillExists = items.some(
+            (it) => String(it.product_id) === String(selectedEditionId),
+          );
           if (!selectedEditionId || !stillExists) {
             setSelectedEditionId(items[0].product_id);
           }
         } else {
-          setSelectedEditionId('');
+          setSelectedEditionId("");
         }
       })
-      .catch((err) => showToast('Lỗi tải tồn kho: ' + err.message, 'error'))
+      .catch((err) => showToast("Lỗi tải tồn kho: " + err.message, "error"))
       .finally(() => setIsLoading(false));
   };
 
@@ -68,9 +83,11 @@ export default function InventoryRestockTab() {
         setCatalogMeta(meta);
         setProductForm((prev) => ({
           ...prev,
-          category_id: prev.category_id || meta.categories?.[0]?.category_id || '',
-          author_id: prev.author_id || meta.authors?.[0]?.author_id || '',
-          publisher_id: prev.publisher_id || meta.publishers?.[0]?.publisher_id || '',
+          category_id:
+            prev.category_id || meta.categories?.[0]?.category_id || "",
+          author_id: prev.author_id || meta.authors?.[0]?.author_id || "",
+          publisher_id:
+            prev.publisher_id || meta.publishers?.[0]?.publisher_id || "",
         }));
       })
       .catch(() => {});
@@ -83,8 +100,12 @@ export default function InventoryRestockTab() {
       const payload = {
         ...productForm,
         category_id: parseInt(productForm.category_id, 10),
-        author_id: productForm.author_id ? parseInt(productForm.author_id, 10) : null,
-        publisher_id: productForm.publisher_id ? parseInt(productForm.publisher_id, 10) : null,
+        author_id: productForm.author_id
+          ? parseInt(productForm.author_id, 10)
+          : null,
+        publisher_id: productForm.publisher_id
+          ? parseInt(productForm.publisher_id, 10)
+          : null,
         unit_price: parseInt(productForm.unit_price, 10),
         weight_gram: parseInt(productForm.weight_gram, 10),
         stock_on_hand: parseInt(productForm.stock_on_hand, 10),
@@ -93,7 +114,7 @@ export default function InventoryRestockTab() {
       const res = await adminApi.createProduct(payload);
       showToast(
         `${res.message} (Danh mục hiện có ${res.category_active_product_count} sản phẩm mở bán)`,
-        'success'
+        "success",
       );
       setProductForm((prev) => ({
         ...INITIAL_PRODUCT_FORM,
@@ -104,7 +125,7 @@ export default function InventoryRestockTab() {
       setShowCreateForm(false);
       fetchInventory();
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message, "error");
     } finally {
       setIsCreating(false);
     }
@@ -117,10 +138,13 @@ export default function InventoryRestockTab() {
     setIsSubmitting(true);
     try {
       await adminApi.restock(selectedEditionId, restockQty);
-      showToast(`Đã nhập kho thành công +${restockQty} cuốn cho ấn bản!`, 'success');
+      showToast(
+        `Đã nhập kho thành công +${restockQty} cuốn cho ấn bản!`,
+        "success",
+      );
       fetchInventory();
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message, "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -130,11 +154,11 @@ export default function InventoryRestockTab() {
     setDeletingId(productId);
     try {
       const res = await adminApi.deleteProduct(productId);
-      showToast(res.message || 'Đã xóa sản phẩm!', 'success');
+      showToast(res.message || "Đã xóa sản phẩm!", "success");
       setConfirmDeleteId(null);
       fetchInventory();
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message, "error");
     } finally {
       setDeletingId(null);
     }
@@ -168,48 +192,70 @@ export default function InventoryRestockTab() {
         </button>
 
         {showCreateForm && (
-          <form onSubmit={handleCreateProductSubmit} className="mt-4 pt-4 border-t border-stone-100 grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <form
+            onSubmit={handleCreateProductSubmit}
+            className="mt-4 pt-4 border-t border-stone-100 grid grid-cols-1 sm:grid-cols-12 gap-3"
+          >
             <div className="sm:col-span-6">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">Tên Sách *</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                Tên Sách *
+              </label>
               <input
                 type="text"
                 required
                 placeholder="VD: Thiết Kế Hệ Thống Hướng Miền"
                 value={productForm.name}
-                onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({ ...productForm, name: e.target.value })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               />
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">Mã SKU *</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                Mã SKU *
+              </label>
               <input
                 type="text"
                 required
                 placeholder="VD: BH-NEW-001"
                 value={productForm.sku}
-                onChange={(e) => setProductForm({ ...productForm, sku: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({ ...productForm, sku: e.target.value })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs font-mono text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               />
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">ISBN-13 (978/979...) *</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                ISBN-13 (978/979...) *
+              </label>
               <input
                 type="text"
                 required
                 placeholder="9786041234567"
                 value={productForm.isbn13}
-                onChange={(e) => setProductForm({ ...productForm, isbn13: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({ ...productForm, isbn13: e.target.value })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs font-mono text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               />
             </div>
 
             <div className="sm:col-span-4">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">Danh Mục *</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                Danh Mục *
+              </label>
               <select
                 value={productForm.category_id}
-                onChange={(e) => setProductForm({ ...productForm, category_id: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({
+                    ...productForm,
+                    category_id: e.target.value,
+                  })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               >
                 {catalogMeta.categories.map((c) => (
@@ -221,10 +267,14 @@ export default function InventoryRestockTab() {
             </div>
 
             <div className="sm:col-span-4">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">Tác Giả</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                Tác Giả
+              </label>
               <select
                 value={productForm.author_id}
-                onChange={(e) => setProductForm({ ...productForm, author_id: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({ ...productForm, author_id: e.target.value })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               >
                 {catalogMeta.authors.map((a) => (
@@ -236,10 +286,17 @@ export default function InventoryRestockTab() {
             </div>
 
             <div className="sm:col-span-4">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">Nhà Xuất Bản</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                Nhà Xuất Bản
+              </label>
               <select
                 value={productForm.publisher_id}
-                onChange={(e) => setProductForm({ ...productForm, publisher_id: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({
+                    ...productForm,
+                    publisher_id: e.target.value,
+                  })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               >
                 {catalogMeta.publishers.map((p) => (
@@ -251,46 +308,71 @@ export default function InventoryRestockTab() {
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">Giá Bán (VNĐ) *</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                Giá Bán (VNĐ) *
+              </label>
               <input
                 type="number"
                 min="0"
                 required
                 value={productForm.unit_price}
-                onChange={(e) => setProductForm({ ...productForm, unit_price: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({ ...productForm, unit_price: e.target.value })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">Nặng (gram) *</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                Nặng (gram) *
+              </label>
               <input
                 type="number"
                 min="1"
                 required
                 value={productForm.weight_gram}
-                onChange={(e) => setProductForm({ ...productForm, weight_gram: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({
+                    ...productForm,
+                    weight_gram: e.target.value,
+                  })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">Tồn Đầu *</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                Tồn Đầu *
+              </label>
               <input
                 type="number"
                 min="0"
                 required
                 value={productForm.stock_on_hand}
-                onChange={(e) => setProductForm({ ...productForm, stock_on_hand: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({
+                    ...productForm,
+                    stock_on_hand: e.target.value,
+                  })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               />
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">Loại Bìa</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                Loại Bìa
+              </label>
               <select
                 value={productForm.binding_type}
-                onChange={(e) => setProductForm({ ...productForm, binding_type: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({
+                    ...productForm,
+                    binding_type: e.target.value,
+                  })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               >
                 <option value="PAPERBACK">Bìa Mềm (Paperback)</option>
@@ -299,24 +381,38 @@ export default function InventoryRestockTab() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">Năm XB</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                Năm XB
+              </label>
               <input
                 type="number"
                 min="1900"
                 max="2100"
                 value={productForm.publish_year}
-                onChange={(e) => setProductForm({ ...productForm, publish_year: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({
+                    ...productForm,
+                    publish_year: e.target.value,
+                  })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               />
             </div>
 
             <div className="sm:col-span-9">
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">Mô Tả Ngắn</label>
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                Mô Tả Ngắn
+              </label>
               <input
                 type="text"
                 placeholder="Giới thiệu nội dung sách..."
                 value={productForm.description}
-                onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
+                onChange={(e) =>
+                  setProductForm({
+                    ...productForm,
+                    description: e.target.value,
+                  })
+                }
                 className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
               />
             </div>
@@ -328,7 +424,7 @@ export default function InventoryRestockTab() {
                 className="w-full py-2 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition shadow disabled:opacity-50 flex items-center justify-center gap-1.5"
               >
                 <BookPlus className="w-4 h-4" />
-                <span>{isCreating ? 'Đang Tạo...' : 'Thêm Sản Phẩm'}</span>
+                <span>{isCreating ? "Đang Tạo..." : "Thêm Sản Phẩm"}</span>
               </button>
             </div>
           </form>
@@ -344,7 +440,10 @@ export default function InventoryRestockTab() {
           </h3>
         </div>
 
-        <form onSubmit={handleRestockSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <form
+          onSubmit={handleRestockSubmit}
+          className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
+        >
           <div className="sm:col-span-7">
             <label className="block text-[11px] font-bold text-stone-600 mb-1">
               Chọn Tựa Sách & Quy Cách Ấn Bản (SKU):
@@ -356,7 +455,8 @@ export default function InventoryRestockTab() {
             >
               {inventory.map((item) => (
                 <option key={item.product_id} value={item.product_id}>
-                  {item.name} ({formatBindingLabel(item.binding_type)}) - SKU: {item.sku}
+                  {item.name} ({formatBindingLabel(item.binding_type)}) - SKU:{" "}
+                  {item.sku}
                 </option>
               ))}
             </select>
@@ -383,7 +483,7 @@ export default function InventoryRestockTab() {
               className="w-full py-2 px-4 rounded-xl bg-crimson-700 hover:bg-crimson-800 text-white text-xs font-bold transition shadow disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
-              <span>{isSubmitting ? 'Đang Nhập...' : 'Nhập Kho'}</span>
+              <span>{isSubmitting ? "Đang Nhập..." : "Nhập Kho"}</span>
             </button>
           </div>
         </form>
@@ -405,12 +505,16 @@ export default function InventoryRestockTab() {
             className="p-2 text-stone-500 hover:text-crimson-700 rounded-lg hover:bg-stone-50 transition"
             title="Làm mới"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`}
+            />
           </button>
         </div>
 
         {isLoading ? (
-          <div className="py-16 text-center text-xs text-stone-500">Đang đồng bộ số liệu tồn kho...</div>
+          <div className="py-16 text-center text-xs text-stone-500">
+            Đang đồng bộ số liệu tồn kho...
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -431,12 +535,20 @@ export default function InventoryRestockTab() {
                   const isConfirming = confirmDeleteId === item.product_id;
                   const isDeleting = deletingId === item.product_id;
                   return (
-                    <tr key={item.product_id} className="hover:bg-stone-50/70 transition">
-                      <td className="py-3 px-2 font-mono font-bold text-stone-700">{item.sku}</td>
+                    <tr
+                      key={item.product_id}
+                      className="hover:bg-stone-50/70 transition"
+                    >
+                      <td className="py-3 px-2 font-mono font-bold text-stone-700">
+                        {item.sku}
+                      </td>
                       <td className="py-3 px-2">
-                        <span className="font-bold text-stone-900 block">{item.name}</span>
+                        <span className="font-bold text-stone-900 block">
+                          {item.name}
+                        </span>
                         <span className="text-[10px] text-stone-500">
-                          {formatBindingLabel(item.binding_type, true)} • {item.weight_gram}g
+                          {formatBindingLabel(item.binding_type, true)} •{" "}
+                          {item.weight_gram}g
                         </span>
                       </td>
                       <td className="py-3 px-2 text-center font-bold text-stone-800">
@@ -465,10 +577,12 @@ export default function InventoryRestockTab() {
                             <button
                               type="button"
                               disabled={isDeleting}
-                              onClick={() => handleDeleteProduct(item.product_id)}
+                              onClick={() =>
+                                handleDeleteProduct(item.product_id)
+                              }
                               className="px-2 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition disabled:opacity-50"
                             >
-                              {isDeleting ? 'Đang xóa...' : 'Xác nhận'}
+                              {isDeleting ? "Đang xóa..." : "Xác nhận"}
                             </button>
                             <button
                               type="button"

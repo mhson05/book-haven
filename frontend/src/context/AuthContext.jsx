@@ -1,15 +1,23 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { authApi } from '../api';
-import { useToast } from './ToastContext';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from "react";
+import { authApi } from "../api";
+import { useToast } from "./ToastContext";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const { showToast } = useToast();
-  const [token, setToken] = useState(() => localStorage.getItem('bookhaven_token') || null);
+  const [token, setToken] = useState(
+    () => localStorage.getItem("bookhaven_token") || null,
+  );
   const [user, setUser] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('bookhaven_user') || 'null');
+      return JSON.parse(localStorage.getItem("bookhaven_user") || "null");
     } catch {
       return null;
     }
@@ -17,10 +25,12 @@ export function AuthProvider({ children }) {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   // Phiên đăng nhập Quản trị viên (ADMIN) độc lập hoàn toàn
-  const [adminToken, setAdminToken] = useState(() => localStorage.getItem('bookhaven_admin_token') || null);
+  const [adminToken, setAdminToken] = useState(
+    () => localStorage.getItem("bookhaven_admin_token") || null,
+  );
   const [adminUser, setAdminUser] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('bookhaven_admin_user') || 'null');
+      return JSON.parse(localStorage.getItem("bookhaven_admin_user") || "null");
     } catch {
       return null;
     }
@@ -33,14 +43,14 @@ export function AuthProvider({ children }) {
         .getMe()
         .then((me) => {
           setUser(me);
-          localStorage.setItem('bookhaven_user', JSON.stringify(me));
+          localStorage.setItem("bookhaven_user", JSON.stringify(me));
         })
         .catch(() => {
           logout();
         });
     } else {
       setUser(null);
-      localStorage.removeItem('bookhaven_user');
+      localStorage.removeItem("bookhaven_user");
     }
   }, [token]);
 
@@ -49,8 +59,8 @@ export function AuthProvider({ children }) {
       try {
         const res = await authApi.login(username, password);
         setToken(res.access_token);
-        localStorage.setItem('bookhaven_token', res.access_token);
-        localStorage.removeItem('bookhaven_guest_id');
+        localStorage.setItem("bookhaven_token", res.access_token);
+        localStorage.removeItem("bookhaven_guest_id");
 
         // Lấy đầy đủ thông tin tài khoản (gồm địa chỉ nhận hàng, số điện thoại, điểm thưởng)
         const me = await authApi.getMe().catch(() => ({
@@ -61,16 +71,19 @@ export function AuthProvider({ children }) {
         }));
 
         setUser(me);
-        localStorage.setItem('bookhaven_user', JSON.stringify(me));
+        localStorage.setItem("bookhaven_user", JSON.stringify(me));
         setIsAuthModalOpen(false);
-        showToast(`Đăng nhập thành công! Xin chào ${me.full_name || res.username}`, 'success');
+        showToast(
+          `Đăng nhập thành công! Xin chào ${me.full_name || res.username}`,
+          "success",
+        );
         return me;
       } catch (err) {
-        showToast(err.message, 'error');
+        showToast(err.message, "error");
         throw err;
       }
     },
-    [showToast]
+    [showToast],
   );
 
   const register = useCallback(
@@ -78,8 +91,8 @@ export function AuthProvider({ children }) {
       try {
         const res = await authApi.register(payload);
         setToken(res.access_token);
-        localStorage.setItem('bookhaven_token', res.access_token);
-        localStorage.removeItem('bookhaven_guest_id');
+        localStorage.setItem("bookhaven_token", res.access_token);
+        localStorage.removeItem("bookhaven_guest_id");
 
         const me = await authApi.getMe().catch(() => ({
           user_id: res.user_id,
@@ -89,24 +102,27 @@ export function AuthProvider({ children }) {
         }));
 
         setUser(me);
-        localStorage.setItem('bookhaven_user', JSON.stringify(me));
+        localStorage.setItem("bookhaven_user", JSON.stringify(me));
         setIsAuthModalOpen(false);
-        showToast(`Đăng ký thành công! Chào mừng ${me.full_name || res.username}`, 'success');
+        showToast(
+          `Đăng ký thành công! Chào mừng ${me.full_name || res.username}`,
+          "success",
+        );
         return me;
       } catch (err) {
-        showToast(err.message, 'error');
+        showToast(err.message, "error");
         throw err;
       }
     },
-    [showToast]
+    [showToast],
   );
 
   const logout = useCallback(() => {
     setToken(null);
     setUser(null);
-    localStorage.removeItem('bookhaven_token');
-    localStorage.removeItem('bookhaven_user');
-    localStorage.removeItem('bookhaven_guest_id');
+    localStorage.removeItem("bookhaven_token");
+    localStorage.removeItem("bookhaven_user");
+    localStorage.removeItem("bookhaven_guest_id");
   }, []);
 
   // Admin Auth Methods
@@ -114,11 +130,13 @@ export function AuthProvider({ children }) {
     async (username, password) => {
       try {
         const res = await authApi.login(username, password);
-        if (res.role?.toUpperCase() !== 'ADMIN') {
-          throw new Error('Tài khoản này không có quyền Quản trị viên (ADMIN)!');
+        if (res.role?.toUpperCase() !== "ADMIN") {
+          throw new Error(
+            "Tài khoản này không có quyền Quản trị viên (ADMIN)!",
+          );
         }
         setAdminToken(res.access_token);
-        localStorage.setItem('bookhaven_admin_token', res.access_token);
+        localStorage.setItem("bookhaven_admin_token", res.access_token);
         const adminProfile = {
           user_id: res.user_id,
           username: res.username,
@@ -126,22 +144,28 @@ export function AuthProvider({ children }) {
           role: res.role,
         };
         setAdminUser(adminProfile);
-        localStorage.setItem('bookhaven_admin_user', JSON.stringify(adminProfile));
-        showToast(`Chào mừng Quản trị viên ${res.full_name || res.username}!`, 'success');
+        localStorage.setItem(
+          "bookhaven_admin_user",
+          JSON.stringify(adminProfile),
+        );
+        showToast(
+          `Chào mừng Quản trị viên ${res.full_name || res.username}!`,
+          "success",
+        );
         return adminProfile;
       } catch (err) {
-        showToast(err.message, 'error');
+        showToast(err.message, "error");
         throw err;
       }
     },
-    [showToast]
+    [showToast],
   );
 
   const adminLogout = useCallback(() => {
     setAdminToken(null);
     setAdminUser(null);
-    localStorage.removeItem('bookhaven_admin_token');
-    localStorage.removeItem('bookhaven_admin_user');
+    localStorage.removeItem("bookhaven_admin_token");
+    localStorage.removeItem("bookhaven_admin_user");
   }, []);
 
   const openAuthModal = useCallback(() => setIsAuthModalOpen(true), []);
@@ -152,7 +176,7 @@ export function AuthProvider({ children }) {
     try {
       const me = await authApi.getMe();
       setUser(me);
-      localStorage.setItem('bookhaven_user', JSON.stringify(me));
+      localStorage.setItem("bookhaven_user", JSON.stringify(me));
       return me;
     } catch {
       return null;
@@ -164,7 +188,7 @@ export function AuthProvider({ children }) {
       value={{
         token,
         user,
-        isAdmin: user?.role === 'ADMIN' || adminUser?.role === 'ADMIN',
+        isAdmin: user?.role === "ADMIN" || adminUser?.role === "ADMIN",
         login,
         register,
         logout,
@@ -172,7 +196,7 @@ export function AuthProvider({ children }) {
         // Admin Isolated Session
         adminToken,
         adminUser,
-        isAdminLoggedIn: Boolean(adminToken && adminUser?.role === 'ADMIN'),
+        isAdminLoggedIn: Boolean(adminToken && adminUser?.role === "ADMIN"),
         adminLogin,
         adminLogout,
         isAuthModalOpen,
@@ -187,6 +211,6 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }

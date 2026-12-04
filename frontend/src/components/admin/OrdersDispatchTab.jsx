@@ -1,12 +1,23 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Plane, Truck, Check, RefreshCw, Clock, History, AlertCircle, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
-import { adminApi, formatVND } from '../../api';
-import { useToast } from '../../context/ToastContext';
-import UnifiedOrderTrackingModal from '../orders/UnifiedOrderTrackingModal';
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  Plane,
+  Truck,
+  Check,
+  RefreshCw,
+  Clock,
+  History,
+  AlertCircle,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { adminApi, formatVND } from "../../api";
+import { useToast } from "../../context/ToastContext";
+import UnifiedOrderTrackingModal from "../orders/UnifiedOrderTrackingModal";
 
 const PAGE_SIZE = 10;
-const ACTIVE_STATUSES = 'PAID,PENDING_CASH,PACKED,SHIPPING,AWAITING_PAYMENT';
-const HISTORY_STATUSES = 'DELIVERED,CANCELLED';
+const ACTIVE_STATUSES = "PAID,PENDING_CASH,PACKED,SHIPPING,AWAITING_PAYMENT";
+const HISTORY_STATUSES = "DELIVERED,CANCELLED";
 
 export default function OrdersDispatchTab() {
   const { showToast } = useToast();
@@ -14,12 +25,13 @@ export default function OrdersDispatchTab() {
   const [totalOrders, setTotalOrders] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
-  const [subTab, setSubTab] = useState('active'); // 'active' | 'history'
-  const [statusFilter, setStatusFilter] = useState('');
+  const [subTab, setSubTab] = useState("active"); // 'active' | 'history'
+  const [statusFilter, setStatusFilter] = useState("");
   const [trackingModalOrder, setTrackingModalOrder] = useState(null);
   const [flyingDrones, setFlyingDrones] = useState({}); // { [orderId]: remainingSeconds }
 
-  const effectiveStatus = statusFilter || (subTab === 'active' ? ACTIVE_STATUSES : HISTORY_STATUSES);
+  const effectiveStatus =
+    statusFilter || (subTab === "active" ? ACTIVE_STATUSES : HISTORY_STATUSES);
 
   const fetchOrders = useCallback(() => {
     setIsLoading(true);
@@ -33,7 +45,9 @@ export default function OrdersDispatchTab() {
         setOrders(data.orders || []);
         setTotalOrders(data.total ?? (data.orders || []).length);
       })
-      .catch((err) => showToast('Lỗi tải danh sách đơn: ' + err.message, 'error'))
+      .catch((err) =>
+        showToast("Lỗi tải danh sách đơn: " + err.message, "error"),
+      )
       .finally(() => setIsLoading(false));
   }, [effectiveStatus, currentPage, showToast]);
 
@@ -61,7 +75,10 @@ export default function OrdersDispatchTab() {
           adminApi
             .markDelivered(orderId)
             .then(() => {
-              showToast(`🚁 Drone đã hạ cánh thành công đơn ${orderId}! Tự động chuyển vào Lịch sử hoàn tất.`, 'success');
+              showToast(
+                `🚁 Drone đã hạ cánh thành công đơn ${orderId}! Tự động chuyển vào Lịch sử hoàn tất.`,
+                "success",
+              );
               fetchOrders();
             })
             .catch((err) => {
@@ -78,32 +95,35 @@ export default function OrdersDispatchTab() {
 
   const handleDispatch = async (orderId, carrier) => {
     try {
-      if (carrier === 'HANOI_DRONE') {
-        localStorage.setItem(`bookhaven_drone_takeoff_${orderId}`, Date.now().toString());
+      if (carrier === "HANOI_DRONE") {
+        localStorage.setItem(
+          `bookhaven_drone_takeoff_${orderId}`,
+          Date.now().toString(),
+        );
       }
       const res = await adminApi.dispatchOrder(orderId, carrier);
       showToast(
-        `Đã xuất kho bàn giao ${carrier === 'HANOI_DRONE' ? 'Drone' : 'GHN'}! Vận đơn: ${res.tracking_code}`,
-        'success'
+        `Đã xuất kho bàn giao ${carrier === "HANOI_DRONE" ? "Drone" : "GHN"}! Vận đơn: ${res.tracking_code}`,
+        "success",
       );
       fetchOrders();
 
       // Nếu là Drone: Kích hoạt hành trình bay và tự động chuyển hoàn tất
-      if (carrier === 'HANOI_DRONE') {
+      if (carrier === "HANOI_DRONE") {
         startDroneFlightCountdown(orderId);
       }
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message, "error");
     }
   };
 
   const handleMarkDelivered = async (orderId) => {
     try {
       await adminApi.markDelivered(orderId);
-      showToast(`Đã xác nhận giao thành công đơn ${orderId}!`, 'success');
+      showToast(`Đã xác nhận giao thành công đơn ${orderId}!`, "success");
       fetchOrders();
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message, "error");
     }
   };
 
@@ -114,7 +134,7 @@ export default function OrdersDispatchTab() {
 
   const handleSwitchSubTab = (nextTab) => {
     setSubTab(nextTab);
-    setStatusFilter('');
+    setStatusFilter("");
     setCurrentPage(1);
   };
 
@@ -132,7 +152,8 @@ export default function OrdersDispatchTab() {
             Quản Lý Đơn Hàng & Điều Phối Vận Chuyển (BR05 / UC11)
           </h3>
           <p className="text-xs text-stone-500 mt-0.5">
-            Bàn giao xuất kho đúng đơn vị vận chuyển độc giả đã chọn (Hanoi Drone hoặc GHN)
+            Bàn giao xuất kho đúng đơn vị vận chuyển độc giả đã chọn (Hanoi
+            Drone hoặc GHN)
           </p>
         </div>
 
@@ -142,7 +163,7 @@ export default function OrdersDispatchTab() {
           className="p-2 text-stone-500 hover:text-crimson-700 rounded-lg hover:bg-stone-50 transition border border-stone-200"
           title="Tải lại danh sách"
         >
-          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
         </button>
       </div>
 
@@ -150,16 +171,16 @@ export default function OrdersDispatchTab() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button
-            onClick={() => handleSwitchSubTab('active')}
+            onClick={() => handleSwitchSubTab("active")}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
-              subTab === 'active'
-                ? 'bg-stone-900 text-white shadow-sm'
-                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+              subTab === "active"
+                ? "bg-stone-900 text-white shadow-sm"
+                : "bg-stone-100 text-stone-600 hover:bg-stone-200"
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
             <span>Cần Xử Lý</span>
-            {subTab === 'active' && totalOrders > 0 && (
+            {subTab === "active" && totalOrders > 0 && (
               <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-crimson-600 text-white">
                 {totalOrders}
               </span>
@@ -167,16 +188,16 @@ export default function OrdersDispatchTab() {
           </button>
 
           <button
-            onClick={() => handleSwitchSubTab('history')}
+            onClick={() => handleSwitchSubTab("history")}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
-              subTab === 'history'
-                ? 'bg-stone-900 text-white shadow-sm'
-                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+              subTab === "history"
+                ? "bg-stone-900 text-white shadow-sm"
+                : "bg-stone-100 text-stone-600 hover:bg-stone-200"
             }`}
           >
             <History className="w-3.5 h-3.5" />
             <span>Lịch Sử Đơn Hàng</span>
-            {subTab === 'history' && totalOrders > 0 && (
+            {subTab === "history" && totalOrders > 0 && (
               <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-700 text-white">
                 {totalOrders}
               </span>
@@ -189,14 +210,18 @@ export default function OrdersDispatchTab() {
           onChange={(e) => handleStatusFilterChange(e.target.value)}
           className="bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-crimson-700/20"
         >
-          <option value="">Tất cả trạng thái ({subTab === 'active' ? 'Cần xử lý' : 'Lịch sử'})</option>
-          {subTab === 'active' ? (
+          <option value="">
+            Tất cả trạng thái ({subTab === "active" ? "Cần xử lý" : "Lịch sử"})
+          </option>
+          {subTab === "active" ? (
             <>
               <option value="PAID">PAID — Đã thanh toán</option>
               <option value="PENDING_CASH">PENDING_CASH — Chờ thu hộ</option>
               <option value="PACKED">PACKED — Đã đóng gói</option>
               <option value="SHIPPING">SHIPPING — Đang giao</option>
-              <option value="AWAITING_PAYMENT">AWAITING_PAYMENT — Chờ chuyển khoản</option>
+              <option value="AWAITING_PAYMENT">
+                AWAITING_PAYMENT — Chờ chuyển khoản
+              </option>
             </>
           ) : (
             <>
@@ -209,16 +234,20 @@ export default function OrdersDispatchTab() {
 
       {/* Table Content */}
       {isLoading ? (
-        <div className="py-16 text-center text-xs text-stone-500">Đang tải dữ liệu đơn hàng...</div>
+        <div className="py-16 text-center text-xs text-stone-500">
+          Đang tải dữ liệu đơn hàng...
+        </div>
       ) : displayOrders.length === 0 ? (
         <div className="py-12 text-center text-xs text-stone-400 space-y-1">
           <p className="font-semibold text-stone-600">
-            {subTab === 'active' ? 'Không có đơn hàng nào cần xử lý lúc này' : 'Chưa có đơn hàng trong lịch sử'}
+            {subTab === "active"
+              ? "Không có đơn hàng nào cần xử lý lúc này"
+              : "Chưa có đơn hàng trong lịch sử"}
           </p>
           <p className="text-[11px] text-stone-400">
-            {subTab === 'active'
-              ? 'Mọi đơn hàng mới phát sinh (PAID) sẽ tự động xuất hiện tại đây để điều phối xuất kho.'
-              : 'Các đơn hàng đã hoàn tất giao hàng hoặc hủy đơn sẽ được lưu trữ tại đây.'}
+            {subTab === "active"
+              ? "Mọi đơn hàng mới phát sinh (PAID) sẽ tự động xuất hiện tại đây để điều phối xuất kho."
+              : "Các đơn hàng đã hoàn tất giao hàng hoặc hủy đơn sẽ được lưu trữ tại đây."}
           </p>
         </div>
       ) : (
@@ -232,32 +261,46 @@ export default function OrdersDispatchTab() {
                 <th className="py-3 px-2">Trạng Thái</th>
                 <th className="py-3 px-2">Tổng Tiền</th>
                 <th className="py-3 px-2 text-right">
-                  {subTab === 'active' ? 'Thao Tác Điều Phối' : 'Ghi Chú'}
+                  {subTab === "active" ? "Thao Tác Điều Phối" : "Ghi Chú"}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
               {displayOrders.map((ord) => {
-                const carrier = ord.carrier || ord.shipping_carrier || 'GHN_STANDARD';
-                const isDrone = carrier === 'HANOI_DRONE';
-                const canDispatch = ord.status === 'PAID' || ord.status === 'PENDING' || ord.status === 'PENDING_CASH';
-                const canDeliver = ord.status === 'SHIPPING';
+                const carrier =
+                  ord.carrier || ord.shipping_carrier || "GHN_STANDARD";
+                const isDrone = carrier === "HANOI_DRONE";
+                const canDispatch =
+                  ord.status === "PAID" ||
+                  ord.status === "PENDING" ||
+                  ord.status === "PENDING_CASH";
+                const canDeliver = ord.status === "SHIPPING";
 
                 return (
-                  <tr key={ord.order_id} className="hover:bg-stone-50/80 transition">
+                  <tr
+                    key={ord.order_id}
+                    className="hover:bg-stone-50/80 transition"
+                  >
                     {/* Mã Đơn */}
                     <td className="py-3 px-2 font-mono font-bold text-stone-900">
                       <div>{ord.order_id}</div>
                       <div className="text-[10px] text-stone-400 font-sans font-normal">
-                        {ord.created_at ? ord.created_at.slice(0, 16) : ''}
+                        {ord.created_at ? ord.created_at.slice(0, 16) : ""}
                       </div>
                     </td>
 
                     {/* Khách hàng & Địa chỉ */}
                     <td className="py-3 px-2 max-w-[200px]">
-                      <span className="font-bold text-stone-800 block truncate">{ord.receiver_name || ord.recipient_name}</span>
-                      <span className="text-[10px] text-stone-500 block">{ord.receiver_phone || ord.recipient_phone}</span>
-                      <span className="text-[10px] text-stone-400 block truncate" title={ord.shipping_address}>
+                      <span className="font-bold text-stone-800 block truncate">
+                        {ord.receiver_name || ord.recipient_name}
+                      </span>
+                      <span className="text-[10px] text-stone-500 block">
+                        {ord.receiver_phone || ord.recipient_phone}
+                      </span>
+                      <span
+                        className="text-[10px] text-stone-400 block truncate"
+                        title={ord.shipping_address}
+                      >
                         {ord.shipping_address}
                       </span>
                     </td>
@@ -287,15 +330,15 @@ export default function OrdersDispatchTab() {
                     <td className="py-3 px-2">
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                          ord.status === 'PAID'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : ord.status === 'SHIPPING'
-                            ? 'bg-blue-100 text-blue-800'
-                            : ord.status === 'DELIVERED'
-                            ? 'bg-purple-100 text-purple-800'
-                            : ord.status === 'CANCELLED'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-amber-100 text-amber-800'
+                          ord.status === "PAID"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : ord.status === "SHIPPING"
+                              ? "bg-blue-100 text-blue-800"
+                              : ord.status === "DELIVERED"
+                                ? "bg-purple-100 text-purple-800"
+                                : ord.status === "CANCELLED"
+                                  ? "bg-red-100 text-red-800"
+                                  : "bg-amber-100 text-amber-800"
                         }`}
                       >
                         {ord.status}
@@ -304,19 +347,24 @@ export default function OrdersDispatchTab() {
 
                     {/* Tổng tiền */}
                     <td className="py-3 px-2 font-bold text-crimson-700">
-                      {formatVND(ord.final_amount || ord.final_total || ord.total_amount)}
+                      {formatVND(
+                        ord.final_amount || ord.final_total || ord.total_amount,
+                      )}
                     </td>
 
                     {/* Cột Thao tác */}
                     <td className="py-3 px-2 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        {subTab === 'active' ? (
+                        {subTab === "active" ? (
                           <>
-                            {canDispatch && isDrone && (
-                              flyingDrones[ord.order_id] !== undefined ? (
+                            {canDispatch &&
+                              isDrone &&
+                              (flyingDrones[ord.order_id] !== undefined ? (
                                 <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950 border border-emerald-500/50 text-emerald-300 font-bold text-xs shadow-sm animate-pulse">
                                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                                  <span>🚁 Đang Bay ({flyingDrones[ord.order_id]}s)</span>
+                                  <span>
+                                    🚁 Đang Bay ({flyingDrones[ord.order_id]}s)
+                                  </span>
                                   <button
                                     onClick={() => setTrackingModalOrder(ord)}
                                     className="ml-1 p-1 rounded-lg bg-emerald-900 hover:bg-emerald-800 text-emerald-200"
@@ -327,19 +375,27 @@ export default function OrdersDispatchTab() {
                                 </div>
                               ) : (
                                 <button
-                                  onClick={() => handleDispatch(ord.order_id, 'HANOI_DRONE')}
+                                  onClick={() =>
+                                    handleDispatch(ord.order_id, "HANOI_DRONE")
+                                  }
                                   className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm"
                                   title="Bàn giao đơn hàng cho Hanoi Drone (BR05: giới hạn tải trọng 2000g)"
                                 >
                                   <Plane className="w-3.5 h-3.5" />
                                   <span>Bàn Giao Drone</span>
                                 </button>
-                              )
-                            )}
+                              ))}
 
                             {canDispatch && !isDrone && (
                               <button
-                                onClick={() => handleDispatch(ord.order_id, carrier.includes('EXPRESS') ? 'GHN_EXPRESS' : 'GHN_STANDARD')}
+                                onClick={() =>
+                                  handleDispatch(
+                                    ord.order_id,
+                                    carrier.includes("EXPRESS")
+                                      ? "GHN_EXPRESS"
+                                      : "GHN_STANDARD",
+                                  )
+                                }
                                 className="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm"
                                 title="Bàn giao đơn hàng cho GHN"
                               >
@@ -348,8 +404,9 @@ export default function OrdersDispatchTab() {
                               </button>
                             )}
 
-                            {canDeliver && isDrone && (
-                              flyingDrones[ord.order_id] !== undefined ? (
+                            {canDeliver &&
+                              isDrone &&
+                              (flyingDrones[ord.order_id] !== undefined ? (
                                 <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950 border border-emerald-500/50 text-emerald-300 font-bold text-xs shadow-sm animate-pulse">
                                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                                   <span>🚁 Đang Bay</span>
@@ -372,15 +429,16 @@ export default function OrdersDispatchTab() {
                                     <span>Radar Bay</span>
                                   </button>
                                   <button
-                                    onClick={() => handleMarkDelivered(ord.order_id)}
+                                    onClick={() =>
+                                      handleMarkDelivered(ord.order_id)
+                                    }
                                     className="px-2.5 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1 transition shadow-sm"
                                   >
                                     <Check className="w-3 h-3" />
                                     <span>Đã Giao</span>
                                   </button>
                                 </div>
-                              )
-                            )}
+                              ))}
 
                             {canDeliver && !isDrone && (
                               <div className="flex items-center gap-1.5">
@@ -392,7 +450,9 @@ export default function OrdersDispatchTab() {
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
                                 <button
-                                  onClick={() => handleMarkDelivered(ord.order_id)}
+                                  onClick={() =>
+                                    handleMarkDelivered(ord.order_id)
+                                  }
                                   className="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm"
                                   title="Xác nhận giao thành công"
                                 >
@@ -405,7 +465,7 @@ export default function OrdersDispatchTab() {
                         ) : (
                           // Tab Lịch sử: không hiển thị nút bấm thừa
                           <div className="flex items-center gap-2">
-                            {ord.status === 'DELIVERED' ? (
+                            {ord.status === "DELIVERED" ? (
                               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
                                 <Check className="w-3 h-3 text-emerald-600" />
                                 <span>Đã Hoàn Tất</span>
@@ -438,8 +498,9 @@ export default function OrdersDispatchTab() {
       {totalPages > 1 && (
         <div className="pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
           <span>
-            Tổng <strong className="text-stone-800">{totalOrders}</strong> đơn hàng • Trang{' '}
-            <strong className="text-stone-800">{validPage}</strong>/{totalPages}
+            Tổng <strong className="text-stone-800">{totalOrders}</strong> đơn
+            hàng • Trang <strong className="text-stone-800">{validPage}</strong>
+            /{totalPages}
           </span>
           <div className="flex items-center gap-1.5">
             <button

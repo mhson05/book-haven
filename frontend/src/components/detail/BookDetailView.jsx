@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   ChevronRight,
   ShoppingCart,
@@ -11,14 +11,14 @@ import {
   ChevronDown,
   ChevronUp,
   BookOpen,
-  FileText
-} from 'lucide-react';
-import { catalogApi, formatVND } from '../../api';
-import { useCart } from '../../context/CartContext';
-import { useToast } from '../../context/ToastContext';
-import LightboxModal from './LightboxModal';
-import DroneFeasibility from './DroneFeasibility';
-import SpecsTable from './SpecsTable';
+  FileText,
+} from "lucide-react";
+import { catalogApi, formatVND } from "../../api";
+import { useCart } from "../../context/CartContext";
+import { useToast } from "../../context/ToastContext";
+import LightboxModal from "./LightboxModal";
+import DroneFeasibility from "./DroneFeasibility";
+import SpecsTable from "./SpecsTable";
 
 export default function BookDetailView({ bookId, onNavigate }) {
   const { addToCart } = useCart();
@@ -40,8 +40,10 @@ export default function BookDetailView({ bookId, onNavigate }) {
   }, []);
 
   const formatTimer = (secs) => {
-    const m = Math.floor(secs / 60).toString().padStart(2, '0');
-    const s = (secs % 60).toString().padStart(2, '0');
+    const m = Math.floor(secs / 60)
+      .toString()
+      .padStart(2, "0");
+    const s = (secs % 60).toString().padStart(2, "0");
     return `00 : ${m} : ${s}`;
   };
 
@@ -53,14 +55,15 @@ export default function BookDetailView({ bookId, onNavigate }) {
       .then((data) => {
         setBook(data);
         const eds = data.editions || [];
-        const initialEd = eds.find((e) => e.binding_type === 'PAPERBACK') || eds[0];
+        const initialEd =
+          eds.find((e) => e.binding_type === "PAPERBACK") || eds[0];
         setSelectedEdition(initialEd);
         setDetailQty(1);
         setIsDescExpanded(false);
       })
       .catch((err) => {
-        showToast('Lỗi tải chi tiết tác phẩm: ' + err.message, 'error');
-        onNavigate('catalog');
+        showToast("Lỗi tải chi tiết tác phẩm: " + err.message, "error");
+        onNavigate("catalog");
       })
       .finally(() => setIsLoading(false));
   }, [bookId, onNavigate, showToast]);
@@ -69,15 +72,18 @@ export default function BookDetailView({ bookId, onNavigate }) {
     return (
       <div className="py-24 text-center">
         <div className="w-10 h-10 border-4 border-crimson-700 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-        <p className="text-xs font-semibold text-stone-500">Đang tải thông tin ấn phẩm...</p>
+        <p className="text-xs font-semibold text-stone-500">
+          Đang tải thông tin ấn phẩm...
+        </p>
       </div>
     );
   }
 
-  const isOutOfStock = !selectedEdition || (selectedEdition.available_stock || 0) <= 0;
+  const isOutOfStock =
+    !selectedEdition || (selectedEdition.available_stock || 0) <= 0;
   const specs = selectedEdition?.specifications || book?.specifications || {};
-  const productKind = specs.kind || book?.product_kind || 'BOOK';
-  const isBook = productKind === 'BOOK';
+  const productKind = specs.kind || book?.product_kind || "BOOK";
+  const isBook = productKind === "BOOK";
 
   const handleQtyMinus = () => {
     if (detailQty > 1) setDetailQty(detailQty - 1);
@@ -97,7 +103,7 @@ export default function BookDetailView({ bookId, onNavigate }) {
   const handleBuyNow = async () => {
     if (!selectedEdition) return;
     await addToCart(selectedEdition.edition_id, detailQty);
-    onNavigate('checkout');
+    onNavigate("checkout");
   };
 
   return (
@@ -105,15 +111,19 @@ export default function BookDetailView({ bookId, onNavigate }) {
       {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-xs text-stone-500 mb-6">
         <button
-          onClick={() => onNavigate('catalog')}
+          onClick={() => onNavigate("catalog")}
           className="hover:text-crimson-700 transition font-medium"
         >
           Trang chủ
         </button>
         <ChevronRight className="w-3.5 h-3.5" />
-        <span className="text-stone-700 font-medium">{book.category_name || 'Văn học'}</span>
+        <span className="text-stone-700 font-medium">
+          {book.category_name || "Văn học"}
+        </span>
         <ChevronRight className="w-3.5 h-3.5" />
-        <span className="text-stone-900 font-bold truncate max-w-xs">{book.title}</span>
+        <span className="text-stone-900 font-bold truncate max-w-xs">
+          {book.title}
+        </span>
       </nav>
 
       {/* Main Detail Grid (Matching Fahasa 2-column layout) */}
@@ -125,12 +135,13 @@ export default function BookDetailView({ bookId, onNavigate }) {
             className="relative aspect-[2/3] w-full max-w-sm rounded-2xl overflow-hidden bg-stone-100 shadow-md cursor-zoom-in group border border-stone-200"
           >
             <img
-              src={book.cover_image || ''}
+              src={book.cover_image || ""}
               alt={book.title}
               className="w-full h-full object-cover transition duration-300 group-hover:scale-105"
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src = 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=600';
+                e.currentTarget.src =
+                  "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=600";
               }}
             />
             <div className="absolute inset-0 bg-stone-950/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
@@ -144,7 +155,9 @@ export default function BookDetailView({ bookId, onNavigate }) {
           <div className="mt-4 flex items-center gap-4 text-xs text-stone-500">
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>{isBook ? 'Bản quyền 100% NXB' : 'Sản phẩm chính hãng 100%'}</span>
+              <span>
+                {isBook ? "Bản quyền 100% NXB" : "Sản phẩm chính hãng 100%"}
+              </span>
             </span>
             <span>•</span>
             <span>Bọc xốp chống va đập</span>
@@ -155,25 +168,41 @@ export default function BookDetailView({ bookId, onNavigate }) {
         <div className="lg:col-span-7 flex flex-col space-y-6">
           <div>
             <span className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-crimson-50 text-crimson-700 border border-crimson-200 mb-3">
-              {book.category_name || 'Ấn phẩm tinh hoa'}
+              {book.category_name || "Ấn phẩm tinh hoa"}
             </span>
             <h1 className="font-serif-title text-2xl md:text-3xl font-bold text-stone-900 mb-2 leading-tight">
               {book.title}
             </h1>
-            {productKind === 'STATIONERY' ? (
+            {productKind === "STATIONERY" ? (
               <p className="text-xs text-stone-500">
-                Thương hiệu: <strong className="text-stone-800">{specs.brand || book.publisher_name}</strong> • Chất liệu:{' '}
-                <strong className="text-stone-800">{specs.material || 'Tiêu chuẩn'}</strong>
+                Thương hiệu:{" "}
+                <strong className="text-stone-800">
+                  {specs.brand || book.publisher_name}
+                </strong>{" "}
+                • Chất liệu:{" "}
+                <strong className="text-stone-800">
+                  {specs.material || "Tiêu chuẩn"}
+                </strong>
               </p>
-            ) : productKind === 'COLLECTIBLE' ? (
+            ) : productKind === "COLLECTIBLE" ? (
               <p className="text-xs text-stone-500">
-                Xuất xứ: <strong className="text-stone-800">{specs.origin || 'Chính hãng'}</strong> • Chất liệu:{' '}
-                <strong className="text-stone-800">{specs.material || 'Tiêu chuẩn'}</strong>
+                Xuất xứ:{" "}
+                <strong className="text-stone-800">
+                  {specs.origin || "Chính hãng"}
+                </strong>{" "}
+                • Chất liệu:{" "}
+                <strong className="text-stone-800">
+                  {specs.material || "Tiêu chuẩn"}
+                </strong>
               </p>
             ) : (
               <p className="text-xs text-stone-500">
-                Tác giả: <strong className="text-stone-800">{book.author_name}</strong> • Nhà xuất bản:{' '}
-                <strong className="text-stone-800">{book.publisher_name}</strong>
+                Tác giả:{" "}
+                <strong className="text-stone-800">{book.author_name}</strong> •
+                Nhà xuất bản:{" "}
+                <strong className="text-stone-800">
+                  {book.publisher_name}
+                </strong>
               </p>
             )}
           </div>
@@ -183,8 +212,12 @@ export default function BookDetailView({ bookId, onNavigate }) {
             <div className="flex items-center gap-2">
               <span className="text-xl">⚡</span>
               <div>
-                <span className="font-bold text-xs uppercase tracking-wider block">Ưu Đãi Độc Quyền</span>
-                <span className="text-[11px] text-red-100">Giá tốt nhất cho độc giả đặt trước</span>
+                <span className="font-bold text-xs uppercase tracking-wider block">
+                  Ưu Đãi Độc Quyền
+                </span>
+                <span className="text-[11px] text-red-100">
+                  Giá tốt nhất cho độc giả đặt trước
+                </span>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -199,7 +232,9 @@ export default function BookDetailView({ bookId, onNavigate }) {
           <div className="space-y-2">
             <div className="flex items-baseline gap-3">
               <span className="text-3xl font-bold text-crimson-700">
-                {formatVND(selectedEdition?.unit_price || selectedEdition?.price)}
+                {formatVND(
+                  selectedEdition?.unit_price || selectedEdition?.price,
+                )}
               </span>
               {selectedEdition && (
                 <span className="text-xs text-stone-500 font-medium">
@@ -212,27 +247,33 @@ export default function BookDetailView({ bookId, onNavigate }) {
               <span
                 className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
                   isOutOfStock
-                    ? 'bg-stone-200 text-stone-600'
-                    : 'bg-emerald-100 text-emerald-800'
+                    ? "bg-stone-200 text-stone-600"
+                    : "bg-emerald-100 text-emerald-800"
                 }`}
               >
                 {isOutOfStock
-                  ? 'Hết hàng'
-                  : `Còn ${selectedEdition?.available_stock || 0} ${isBook ? 'cuốn' : 'sản phẩm'} trong kho`}
+                  ? "Hết hàng"
+                  : `Còn ${selectedEdition?.available_stock || 0} ${isBook ? "cuốn" : "sản phẩm"} trong kho`}
               </span>
               <span className="text-stone-300">•</span>
               <span className="text-xs text-stone-600 font-medium">
-                {productKind === 'STATIONERY'
-                  ? `Màu sắc: ${specs.color || 'Tiêu chuẩn'}`
-                  : productKind === 'COLLECTIBLE'
-                  ? `Kích thước: ${specs.dimensions || 'Tiêu chuẩn'}`
-                  : `Quy cách: ${selectedEdition?.binding_type === 'HARDCOVER' ? 'Bìa Cứng' : 'Bìa Mềm'}`}
+                {productKind === "STATIONERY"
+                  ? `Màu sắc: ${specs.color || "Tiêu chuẩn"}`
+                  : productKind === "COLLECTIBLE"
+                    ? `Kích thước: ${specs.dimensions || "Tiêu chuẩn"}`
+                    : `Quy cách: ${selectedEdition?.binding_type === "HARDCOVER" ? "Bìa Cứng" : "Bìa Mềm"}`}
               </span>
             </div>
           </div>
 
           {/* Drone Feasibility */}
-          <DroneFeasibility weightGrams={selectedEdition?.weight_gram ?? selectedEdition?.weight_grams ?? 350} />
+          <DroneFeasibility
+            weightGrams={
+              selectedEdition?.weight_gram ??
+              selectedEdition?.weight_grams ??
+              350
+            }
+          />
 
           {/* Specs Table */}
           <SpecsTable book={book} selectedEdition={selectedEdition} />
@@ -242,12 +283,14 @@ export default function BookDetailView({ bookId, onNavigate }) {
             const isNonBook =
               book.category_id === 6 ||
               book.category_id === 7 ||
-              /văn phòng phẩm|phụ kiện|đồ sưu tầm|quà tặng/i.test(book.category_name || '');
+              /văn phòng phẩm|phụ kiện|đồ sưu tầm|quà tặng/i.test(
+                book.category_name || "",
+              );
             const descText =
               book.description ||
               (isNonBook
-                ? 'Sản phẩm chính hãng được tuyển chọn kỹ lưỡng, đảm bảo chất lượng và độ hoàn thiện cao.'
-                : 'Tuyển tập tác phẩm giá trị kinh điển được xuất bản với quy cách tiêu chuẩn cao.');
+                ? "Sản phẩm chính hãng được tuyển chọn kỹ lưỡng, đảm bảo chất lượng và độ hoàn thiện cao."
+                : "Tuyển tập tác phẩm giá trị kinh điển được xuất bản với quy cách tiêu chuẩn cao.");
             const isLong = descText.length > 260;
             return (
               <div className="p-5 rounded-2xl bg-stone-50 border border-stone-200 text-xs text-stone-700 shadow-sm">
@@ -259,13 +302,19 @@ export default function BookDetailView({ bookId, onNavigate }) {
                       <BookOpen className="w-3.5 h-3.5" />
                     )}
                   </div>
-                  <span>{isNonBook ? 'Mô tả chi tiết sản phẩm' : 'Tóm tắt nội dung tác phẩm'}</span>
+                  <span>
+                    {isNonBook
+                      ? "Mô tả chi tiết sản phẩm"
+                      : "Tóm tắt nội dung tác phẩm"}
+                  </span>
                 </div>
 
                 <div className="relative">
                   <div
                     className={`leading-relaxed text-stone-600 transition-all duration-300 ${
-                      !isDescExpanded && isLong ? 'max-h-24 overflow-hidden' : ''
+                      !isDescExpanded && isLong
+                        ? "max-h-24 overflow-hidden"
+                        : ""
                     }`}
                   >
                     {descText}
@@ -283,7 +332,11 @@ export default function BookDetailView({ bookId, onNavigate }) {
                       onClick={() => setIsDescExpanded(!isDescExpanded)}
                       className="inline-flex items-center gap-1.5 text-[11px] font-bold text-crimson-700 hover:text-crimson-800 transition py-1 px-2.5 rounded-lg hover:bg-crimson-50 select-none cursor-pointer -ml-2.5"
                     >
-                      <span>{isDescExpanded ? 'Thu gọn nội dung' : 'Đọc thêm nội dung'}</span>
+                      <span>
+                        {isDescExpanded
+                          ? "Thu gọn nội dung"
+                          : "Đọc thêm nội dung"}
+                      </span>
                       {isDescExpanded ? (
                         <ChevronUp className="w-3.5 h-3.5" />
                       ) : (
@@ -317,7 +370,10 @@ export default function BookDetailView({ bookId, onNavigate }) {
               <button
                 type="button"
                 onClick={handleQtyPlus}
-                disabled={!selectedEdition || detailQty >= selectedEdition.available_stock}
+                disabled={
+                  !selectedEdition ||
+                  detailQty >= selectedEdition.available_stock
+                }
                 className="p-2.5 text-stone-600 hover:bg-stone-200 transition disabled:opacity-30"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -353,7 +409,7 @@ export default function BookDetailView({ bookId, onNavigate }) {
       <LightboxModal
         isOpen={isLightboxOpen}
         onClose={() => setIsLightboxOpen(false)}
-        imageSrc={book.cover_image || '/static/covers/test.png'}
+        imageSrc={book.cover_image || "/static/covers/test.png"}
         title={book.title}
       />
     </div>

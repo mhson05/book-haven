@@ -1,9 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { Package, Clock, Truck, CheckCircle2, XCircle, ArrowLeft, Plane, Eye, Award } from 'lucide-react';
-import { authApi, formatVND } from '../../api';
-import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
-import UnifiedOrderTrackingModal from './UnifiedOrderTrackingModal';
+import React, { useState, useEffect } from "react";
+import {
+  Package,
+  Clock,
+  Truck,
+  CheckCircle2,
+  XCircle,
+  ArrowLeft,
+  Plane,
+  Eye,
+  Award,
+} from "lucide-react";
+import { authApi, formatVND } from "../../api";
+import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import UnifiedOrderTrackingModal from "./UnifiedOrderTrackingModal";
 
 export default function OrdersView({ onNavigate }) {
   const { user, openAuthModal, refreshUser } = useAuth();
@@ -22,41 +32,41 @@ export default function OrdersView({ onNavigate }) {
     authApi
       .getUserOrders()
       .then((data) => {
-        setOrders(Array.isArray(data) ? data : (data.orders || []));
+        setOrders(Array.isArray(data) ? data : data.orders || []);
       })
       .catch((err) => {
-        showToast('Lỗi nạp danh sách đơn hàng: ' + err.message, 'error');
+        showToast("Lỗi nạp danh sách đơn hàng: " + err.message, "error");
       })
       .finally(() => setIsLoading(false));
   }, [user, showToast]);
 
   const getStatusBadge = (status) => {
     switch (status) {
-      case 'PAID':
+      case "PAID":
         return (
           <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3" /> Đã Thanh Toán
           </span>
         );
-      case 'PENDING_CASH':
+      case "PENDING_CASH":
         return (
           <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1">
             <Clock className="w-3 h-3 text-amber-700" /> Chờ Thu Tiền Mặt (COD)
           </span>
         );
-      case 'SHIPPING':
+      case "SHIPPING":
         return (
           <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 flex items-center gap-1">
             <Truck className="w-3 h-3" /> Đang Giao Hàng
           </span>
         );
-      case 'DELIVERED':
+      case "DELIVERED":
         return (
           <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3" /> Giao Thành Công
           </span>
         );
-      case 'CANCELLED':
+      case "CANCELLED":
         return (
           <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-100 text-red-800 flex items-center gap-1">
             <XCircle className="w-3 h-3" /> Đã Hủy
@@ -79,7 +89,8 @@ export default function OrdersView({ onNavigate }) {
           Bạn Chưa Đăng Nhập
         </h2>
         <p className="text-xs text-stone-500 mb-6">
-          Vui lòng đăng nhập để xem lịch sử mua sách và theo dõi tiến độ đơn hàng.
+          Vui lòng đăng nhập để xem lịch sử mua sách và theo dõi tiến độ đơn
+          hàng.
         </p>
         <button
           onClick={openAuthModal}
@@ -103,7 +114,7 @@ export default function OrdersView({ onNavigate }) {
             <span>
               Tài khoản: <strong>{user.full_name}</strong> (@{user.username})
             </span>
-            {user.role === 'CUSTOMER' && (
+            {user.role === "CUSTOMER" && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
                 <Award className="w-3.5 h-3.5 text-amber-600" />
                 <span>{user.loyalty_points ?? 0} điểm thưởng</span>
@@ -112,7 +123,7 @@ export default function OrdersView({ onNavigate }) {
           </p>
         </div>
         <button
-          onClick={() => onNavigate('catalog')}
+          onClick={() => onNavigate("catalog")}
           className="flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-crimson-700 transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -123,14 +134,18 @@ export default function OrdersView({ onNavigate }) {
       {isLoading ? (
         <div className="py-20 text-center">
           <div className="w-8 h-8 border-3 border-crimson-700 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-          <p className="text-xs font-semibold text-stone-500">Đang tải lịch sử đơn hàng...</p>
+          <p className="text-xs font-semibold text-stone-500">
+            Đang tải lịch sử đơn hàng...
+          </p>
         </div>
       ) : orders.length === 0 ? (
         <div className="py-16 text-center bg-white rounded-3xl border border-stone-200 text-stone-400">
           <Package className="w-10 h-10 mx-auto mb-2 opacity-50" />
-          <p className="text-xs font-semibold text-stone-600">Bạn chưa có đơn đặt hàng nào</p>
+          <p className="text-xs font-semibold text-stone-600">
+            Bạn chưa có đơn đặt hàng nào
+          </p>
           <button
-            onClick={() => onNavigate('catalog')}
+            onClick={() => onNavigate("catalog")}
             className="mt-4 px-5 py-2 rounded-full border border-stone-300 text-xs font-bold text-stone-700 hover:bg-stone-50"
           >
             Bắt đầu mua sách ngay
@@ -149,7 +164,7 @@ export default function OrdersView({ onNavigate }) {
                     {ord.order_id}
                   </span>
                   <span className="text-[11px] text-stone-400">
-                    {new Date(ord.created_at).toLocaleString('vi-VN')}
+                    {new Date(ord.created_at).toLocaleString("vi-VN")}
                   </span>
                 </div>
                 {getStatusBadge(ord.status)}
@@ -158,11 +173,19 @@ export default function OrdersView({ onNavigate }) {
               {/* Order Items */}
               <div className="divide-y divide-stone-100">
                 {(ord.items || []).map((item, idx) => (
-                  <div key={idx} className="py-2 flex items-center justify-between text-xs">
+                  <div
+                    key={idx}
+                    className="py-2 flex items-center justify-between text-xs"
+                  >
                     <div>
-                      <p className="font-bold text-stone-800">{item.book_title || item.title}</p>
+                      <p className="font-bold text-stone-800">
+                        {item.book_title || item.title}
+                      </p>
                       <p className="text-[10px] text-stone-500">
-                        {item.binding_type === 'PAPERBACK' ? 'Bìa Mềm' : 'Bìa Cứng'} x {item.quantity}
+                        {item.binding_type === "PAPERBACK"
+                          ? "Bìa Mềm"
+                          : "Bìa Cứng"}{" "}
+                        x {item.quantity}
                       </p>
                     </div>
                     <span className="font-semibold text-stone-800">
@@ -177,9 +200,10 @@ export default function OrdersView({ onNavigate }) {
                 <div className="text-[11px] text-stone-500">
                   <span>Vận chuyển: </span>
                   <strong className="text-stone-700">
-                    {ord.carrier === 'HANOI_DRONE' || ord.shipping_carrier === 'HANOI_DRONE'
-                      ? '🚁 Hanoi Drone'
-                      : '🚚 GHN Standard'}
+                    {ord.carrier === "HANOI_DRONE" ||
+                    ord.shipping_carrier === "HANOI_DRONE"
+                      ? "🚁 Hanoi Drone"
+                      : "🚚 GHN Standard"}
                   </strong>
                   {ord.tracking_code && (
                     <span className="ml-2 font-mono text-crimson-700">
@@ -193,7 +217,8 @@ export default function OrdersView({ onNavigate }) {
                     onClick={() => setActiveTrackingOrder(ord)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-black text-white text-[11px] font-bold transition shadow-sm"
                   >
-                    {ord.carrier === 'HANOI_DRONE' || ord.shipping_carrier === 'HANOI_DRONE' ? (
+                    {ord.carrier === "HANOI_DRONE" ||
+                    ord.shipping_carrier === "HANOI_DRONE" ? (
                       <>
                         <Plane className="w-3.5 h-3.5 text-emerald-400" />
                         <span>Radar Bay Drone</span>
@@ -209,7 +234,9 @@ export default function OrdersView({ onNavigate }) {
                   <div className="flex items-center gap-1.5">
                     <span className="text-stone-500">Tổng:</span>
                     <span className="font-bold text-sm text-crimson-700">
-                      {formatVND(ord.final_amount || ord.final_total || ord.total_amount)}
+                      {formatVND(
+                        ord.final_amount || ord.final_total || ord.total_amount,
+                      )}
                     </span>
                   </div>
                 </div>
@@ -229,7 +256,9 @@ export default function OrdersView({ onNavigate }) {
             // Re-fetch orders and user profile to reflect delivered state & loyalty points
             authApi
               .getUserOrders()
-              .then((data) => setOrders(Array.isArray(data) ? data : (data.orders || [])))
+              .then((data) =>
+                setOrders(Array.isArray(data) ? data : data.orders || []),
+              )
               .catch(console.error);
             refreshUser();
           }}

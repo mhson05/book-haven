@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import BookCard from './BookCard';
+import React, { useState, useEffect, useMemo } from "react";
+import { ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import BookCard from "./BookCard";
 
 const PAGE_SIZE = 12;
 
@@ -50,32 +50,50 @@ export default function BookGrid({
     }
 
     // Sắp xếp
-    if (activeSort === 'price_asc') {
+    if (activeSort === "price_asc") {
       result.sort((a, b) => (a.min_price || 0) - (b.min_price || 0));
-    } else if (activeSort === 'price_desc') {
+    } else if (activeSort === "price_desc") {
       result.sort((a, b) => (b.min_price || 0) - (a.min_price || 0));
-    } else if (activeSort === 'title_asc') {
-      result.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    } else if (activeSort === "title_asc") {
+      result.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
     }
 
     return result;
-  }, [books, serverPaginated, activeCategory, priceFilter, onlyDrone, activeSort]);
+  }, [
+    books,
+    serverPaginated,
+    activeCategory,
+    priceFilter,
+    onlyDrone,
+    activeSort,
+  ]);
 
   // Tự động reset về trang 1 khi đổi bộ lọc (chế độ local)
   useEffect(() => {
     if (!serverPaginated) {
       setLocalPage(1);
     }
-  }, [serverPaginated, activeCategory, priceFilter, onlyDrone, activeSort, books.length]);
+  }, [
+    serverPaginated,
+    activeCategory,
+    priceFilter,
+    onlyDrone,
+    activeSort,
+    books.length,
+  ]);
 
   // 2. Tính toán phân trang động (Dynamic Pagination)
-  const totalItems = serverPaginated ? (totalCount ?? books.length) : filteredBooks.length;
+  const totalItems = serverPaginated
+    ? (totalCount ?? books.length)
+    : filteredBooks.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
-  const activePage = serverPaginated ? (controlledPage || 1) : localPage;
+  const activePage = serverPaginated ? controlledPage || 1 : localPage;
   const validPage = Math.min(activePage, totalPages);
   const startIndex = (validPage - 1) * PAGE_SIZE;
   const endIndex = Math.min(startIndex + PAGE_SIZE, totalItems);
-  const paginatedBooks = serverPaginated ? books : filteredBooks.slice(startIndex, endIndex);
+  const paginatedBooks = serverPaginated
+    ? books
+    : filteredBooks.slice(startIndex, endIndex);
 
   const handlePageChange = (newPage) => {
     if (newPage >= 1 && newPage <= totalPages && newPage !== validPage) {
@@ -84,9 +102,9 @@ export default function BookGrid({
       } else {
         setLocalPage(newPage);
       }
-      const gridElem = document.getElementById('books-grid');
+      const gridElem = document.getElementById("books-grid");
       if (gridElem) {
-        gridElem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        gridElem.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
   };
@@ -97,12 +115,12 @@ export default function BookGrid({
       return Array.from({ length: total }, (_, i) => i + 1);
     }
     if (current <= 4) {
-      return [1, 2, 3, 4, 5, '...', total];
+      return [1, 2, 3, 4, 5, "...", total];
     }
     if (current >= total - 3) {
-      return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
+      return [1, "...", total - 4, total - 3, total - 2, total - 1, total];
     }
-    return [1, '...', current - 1, current, current + 1, '...', total];
+    return [1, "...", current - 1, current, current + 1, "...", total];
   };
 
   return (
@@ -110,7 +128,9 @@ export default function BookGrid({
       {/* Top Bar with Count & Sort */}
       <div className="flex flex-wrap items-center justify-between pb-4 mb-6 border-b border-stone-200 gap-4">
         <div className="flex items-center gap-2">
-          <h2 className="font-serif-title font-bold text-xl text-stone-900">Danh Mục Ấn Phẩm Tuyển Chọn</h2>
+          <h2 className="font-serif-title font-bold text-xl text-stone-900">
+            Danh Mục Ấn Phẩm Tuyển Chọn
+          </h2>
           <span className="px-2.5 py-0.5 rounded-full bg-stone-200 text-stone-700 text-xs font-bold">
             {totalItems} cuốn
           </span>
@@ -141,8 +161,12 @@ export default function BookGrid({
       {totalItems === 0 ? (
         <div className="py-20 text-center text-stone-400 bg-white rounded-3xl border border-stone-200 shadow-sm">
           <span className="text-5xl block mb-3">📚</span>
-          <p className="text-sm font-semibold text-stone-700">Không tìm thấy tác phẩm nào phù hợp với bộ lọc hiện tại</p>
-          <p className="text-xs text-stone-400 mt-1">Hãy thử chọn khoảng giá rộng hơn hoặc chọn danh mục khác</p>
+          <p className="text-sm font-semibold text-stone-700">
+            Không tìm thấy tác phẩm nào phù hợp với bộ lọc hiện tại
+          </p>
+          <p className="text-xs text-stone-400 mt-1">
+            Hãy thử chọn khoảng giá rộng hơn hoặc chọn danh mục khác
+          </p>
           <button
             onClick={onResetFilters}
             className="mt-4 px-5 py-2 rounded-full border border-stone-300 text-xs text-stone-700 hover:bg-stone-50 font-bold transition shadow-sm"
@@ -154,7 +178,11 @@ export default function BookGrid({
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
             {paginatedBooks.map((book) => (
-              <BookCard key={book.book_id} book={book} onSelect={onSelectBook} />
+              <BookCard
+                key={book.book_id}
+                book={book}
+                onSelect={onSelectBook}
+              />
             ))}
           </div>
 
@@ -162,10 +190,16 @@ export default function BookGrid({
           {totalPages > 1 && (
             <div className="mt-10 pt-6 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="text-xs text-stone-500 font-medium">
-                Hiển thị <span className="font-bold text-stone-800">{startIndex + 1}</span> -{' '}
-                <span className="font-bold text-stone-800">{endIndex}</span> trên{' '}
-                <span className="font-bold text-stone-800">{totalItems}</span> cuốn (Trang{' '}
-                <span className="font-bold text-stone-800">{validPage}</span>/{totalPages})
+                Hiển thị{" "}
+                <span className="font-bold text-stone-800">
+                  {startIndex + 1}
+                </span>{" "}
+                - <span className="font-bold text-stone-800">{endIndex}</span>{" "}
+                trên{" "}
+                <span className="font-bold text-stone-800">{totalItems}</span>{" "}
+                cuốn (Trang{" "}
+                <span className="font-bold text-stone-800">{validPage}</span>/
+                {totalPages})
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -180,9 +214,12 @@ export default function BookGrid({
 
                 <div className="flex items-center gap-1">
                   {getPaginationRange(validPage, totalPages).map((p, idx) => {
-                    if (p === '...') {
+                    if (p === "...") {
                       return (
-                        <span key={`dots-${idx}`} className="w-8 h-8 flex items-center justify-center text-stone-400 text-xs">
+                        <span
+                          key={`dots-${idx}`}
+                          className="w-8 h-8 flex items-center justify-center text-stone-400 text-xs"
+                        >
                           ...
                         </span>
                       );
@@ -194,8 +231,8 @@ export default function BookGrid({
                         onClick={() => handlePageChange(p)}
                         className={`w-8 h-8 rounded-xl text-xs font-bold transition flex items-center justify-center ${
                           isActive
-                            ? 'bg-crimson-700 text-white shadow-sm'
-                            : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-50'
+                            ? "bg-crimson-700 text-white shadow-sm"
+                            : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-50"
                         }`}
                       >
                         {p}

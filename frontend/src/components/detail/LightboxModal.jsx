@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, ZoomIn } from 'lucide-react';
+import React from "react";
+import { X, ZoomIn } from "lucide-react";
 
 export default function LightboxModal({ isOpen, onClose, imageSrc, title }) {
   if (!isOpen) return null;
@@ -29,8 +29,12 @@ export default function LightboxModal({ isOpen, onClose, imageSrc, title }) {
         />
 
         <div className="mt-3 text-center">
-          <p className="text-white text-sm font-bold font-serif-title">{title}</p>
-          <p className="text-stone-400 text-xs">Ảnh bìa độ phân giải cao phục vụ triển lãm và sưu tầm</p>
+          <p className="text-white text-sm font-bold font-serif-title">
+            {title}
+          </p>
+          <p className="text-stone-400 text-xs">
+            Ảnh bìa độ phân giải cao phục vụ triển lãm và sưu tầm
+          </p>
         </div>
       </div>
     </div>

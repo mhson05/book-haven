@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Tag, Check } from 'lucide-react';
-import { useToast } from '../../context/ToastContext';
+import React, { useState } from "react";
+import { Tag, Check } from "lucide-react";
+import { useToast } from "../../context/ToastContext";
 
 export default function VoucherBox({
   subtotal = 0,
@@ -9,7 +9,7 @@ export default function VoucherBox({
   onApplyVoucher,
 }) {
   const { showToast } = useToast();
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState("");
 
   const handleApply = (e) => {
     e.preventDefault();
@@ -17,15 +17,21 @@ export default function VoucherBox({
 
     if (!cleanCode) return;
 
-    if (cleanCode === 'VOUCHER10' || cleanCode === 'BOOKHAVEN10') {
+    if (cleanCode === "VOUCHER10" || cleanCode === "BOOKHAVEN10") {
       const discount = Math.min(50000, Math.round(subtotal * 0.1));
       onApplyVoucher(cleanCode, discount);
-      showToast(`Áp dụng voucher ${cleanCode} thành công! Giảm 10% (tối đa 50k)`, 'success');
-    } else if (cleanCode === 'FREESHIP') {
+      showToast(
+        `Áp dụng voucher ${cleanCode} thành công! Giảm 10% (tối đa 50k)`,
+        "success",
+      );
+    } else if (cleanCode === "FREESHIP") {
       onApplyVoucher(cleanCode, shippingFee);
-      showToast('Áp dụng mã FREESHIP thành công! Miễn phí vận chuyển', 'success');
+      showToast(
+        "Áp dụng mã FREESHIP thành công! Miễn phí vận chuyển",
+        "success",
+      );
     } else {
-      showToast('Mã ưu đãi không hợp lệ!', 'error');
+      showToast("Mã ưu đãi không hợp lệ!", "error");
     }
   };
 
@@ -62,7 +68,8 @@ export default function VoucherBox({
       )}
 
       <p className="text-[11px] text-stone-400">
-        Gợi ý: Dùng mã <strong>BOOKHAVEN10</strong> để giảm 10% hoặc <strong>FREESHIP</strong> để miễn phí ship.
+        Gợi ý: Dùng mã <strong>BOOKHAVEN10</strong> để giảm 10% hoặc{" "}
+        <strong>FREESHIP</strong> để miễn phí ship.
       </p>
     </div>
   );

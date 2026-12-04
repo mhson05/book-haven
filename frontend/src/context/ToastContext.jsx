@@ -1,13 +1,13 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback } from "react";
 
 const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
-  const showToast = useCallback((message, type = 'success') => {
+  const showToast = useCallback((message, type = "success") => {
     // Tắt các thông báo màu đen ở góc (loại 'info') theo yêu cầu người dùng
-    if (type === 'info' || type === 'dark' || type === 'default') return;
+    if (type === "info" || type === "dark" || type === "default") return;
 
     const id = Date.now() + Math.random().toString(36).substr(2, 9);
     setToasts((prev) => [...prev, { id, message, type }]);
@@ -28,12 +28,13 @@ export function ToastProvider({ children }) {
       <div className="fixed top-5 right-5 z-[100] flex flex-col gap-2 max-w-sm pointer-events-none">
         {toasts.map((toast) => {
           const bg =
-            toast.type === 'success'
-              ? 'bg-emerald-600 text-white'
-              : toast.type === 'error'
-              ? 'bg-crimson-700 text-white'
-              : 'bg-stone-800 text-white';
-          const icon = toast.type === 'success' ? '✓' : toast.type === 'error' ? '✕' : 'ℹ';
+            toast.type === "success"
+              ? "bg-emerald-600 text-white"
+              : toast.type === "error"
+                ? "bg-crimson-700 text-white"
+                : "bg-stone-800 text-white";
+          const icon =
+            toast.type === "success" ? "✓" : toast.type === "error" ? "✕" : "ℹ";
 
           return (
             <div
@@ -55,6 +56,6 @@ export function ToastProvider({ children }) {
 
 export function useToast() {
   const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('useToast must be used within ToastProvider');
+  if (!ctx) throw new Error("useToast must be used within ToastProvider");
   return ctx;
 }
