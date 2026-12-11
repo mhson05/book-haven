@@ -16,7 +16,7 @@ sys.path.append(ROOT_DIR)
 
 from main import app
 from src.infrastructure.database import DatabaseSession
-from src.infrastructure.repositories.book_repository import BookRepository
+from src.infrastructure.repositories.product_repository import ProductRepository
 from src.infrastructure.repositories.order_repository import OrderRepository
 from src.infrastructure.repositories.cart_repository import CartRepository
 from src.application.services.inventory_service import InventoryService
@@ -301,17 +301,17 @@ def _create_sample_checkout_order() -> str:
     cart_id = "1"
     session = DatabaseSession()
     cart_repo = CartRepository(session)
-    book_repo = BookRepository(session)
+    product_repo = ProductRepository(session)
     sample_eid = _get_sample_edition_id()
 
     cart_repo.clear_cart(cart_id)
     cart_repo.save_item(cart_id, sample_eid, 1)
 
-    ed = book_repo.get_edition_by_id(sample_eid)
+    ed = product_repo.get_edition_by_id(sample_eid)
     if ed and ed.get_available_stock() < 5:
         ed.stock_on_hand = max(ed.stock_on_hand, 50)
         ed.stock_reserved = 0
-        book_repo.update_product_stock(ed)
+        product_repo.update_product_stock(ed)
 
     checkout_payload = {
         "cart_id": cart_id,
@@ -337,17 +337,17 @@ def test_atomic_checkout_success():
     cart_id = "1"
     session = DatabaseSession()
     cart_repo = CartRepository(session)
-    book_repo = BookRepository(session)
+    product_repo = ProductRepository(session)
     sample_eid = _get_sample_edition_id()
 
     cart_repo.clear_cart(cart_id)
     cart_repo.save_item(cart_id, sample_eid, 1)
 
-    initial_edition = book_repo.get_edition_by_id(sample_eid)
+    initial_edition = product_repo.get_edition_by_id(sample_eid)
     if initial_edition.get_available_stock() < 5:
         initial_edition.stock_on_hand = max(initial_edition.stock_on_hand, 50)
         initial_edition.stock_reserved = 0
-        book_repo.update_product_stock(initial_edition)
+        product_repo.update_product_stock(initial_edition)
 
     initial_avail = initial_edition.get_available_stock()
     initial_reserved = initial_edition.stock_reserved
@@ -380,7 +380,7 @@ def test_atomic_checkout_success():
     assert order["reservation_expires_at"] is not None
 
     # Kiểm tra Invariant giữ chỗ trong CSDL:
-    updated_edition = book_repo.get_edition_by_id(sample_eid)
+    updated_edition = product_repo.get_edition_by_id(sample_eid)
     assert updated_edition.stock_reserved == initial_reserved + 1
     assert updated_edition.get_available_stock() == initial_avail - 1
 
@@ -392,10 +392,10 @@ def test_atomic_checkout_success():
 # ==================== 7. KIỂM THỬ XÁC NHẬN THANH TOÁN THẬT (REAL BUTTON) ====================
 def test_real_payment_confirmation():
     session = DatabaseSession()
-    book_repo = BookRepository(session)
+    product_repo = ProductRepository(session)
     sample_eid = _get_sample_edition_id()
 
-    edition_before = book_repo.get_edition_by_id(sample_eid)
+    edition_before = product_repo.get_edition_by_id(sample_eid)
     hand_before = edition_before.stock_on_hand
     reserved_before = edition_before.stock_reserved
 
@@ -409,7 +409,7 @@ def test_real_payment_confirmation():
     assert data["status"] == "PAID"
 
     # Kiểm tra trừ kho chính thức (confirm_deduction: cả stock_on_hand và stock_reserved đều giảm 1)
-    edition_after = book_repo.get_edition_by_id(sample_eid)
+    edition_after = product_repo.get_edition_by_id(sample_eid)
     assert edition_after.stock_on_hand == hand_before - 1
 
     # Kiểm tra bản ghi thanh toán payments
@@ -448,11 +448,11 @@ def test_bank_webhook_payment():
 def test_background_worker_expired_reservation():
     order_id = _create_sample_checkout_order()
     session = DatabaseSession()
-    book_repo = BookRepository(session)
+    product_repo = ProductRepository(session)
     order_repo = OrderRepository(session)
     sample_eid = _get_sample_edition_id()
 
-    edition_before = book_repo.get_edition_by_id(sample_eid)
+    edition_before = product_repo.get_edition_by_id(sample_eid)
     reserved_before = edition_before.stock_reserved
 
     # Can thiệp thời gian hết hạn của bản ghi giữ chỗ về quá khứ (cách đây 20 phút)
@@ -463,12 +463,12 @@ def test_background_worker_expired_reservation():
     )
 
     # Kích hoạt worker dọn dẹp
-    inv_service = InventoryService(session, book_repo, order_repo)
+    inv_service = InventoryService(session, product_repo, order_repo)
     released_count = inv_service.cleanup_expired_reservations()
     assert released_count >= 1
 
     # Kiểm tra tồn giữ chỗ đã được hoàn trả (stock_reserved giảm ít nhất 1)
-    edition_after = book_repo.get_edition_by_id(sample_eid)
+    edition_after = product_repo.get_edition_by_id(sample_eid)
     assert edition_after.stock_reserved <= reserved_before - 1
 
     # Đơn hàng quá hạn chưa thanh toán phải chuyển thành CANCELLED
@@ -527,17 +527,17 @@ def test_drone_cod_checkout_and_status_flow():
     cart_id = "1"
     session = DatabaseSession()
     cart_repo = CartRepository(session)
-    book_repo = BookRepository(session)
+    product_repo = ProductRepository(session)
     sample_eid = _get_sample_edition_id()
 
     cart_repo.clear_cart(cart_id)
     cart_repo.save_item(cart_id, sample_eid, 1)
 
-    ed = book_repo.get_edition_by_id(sample_eid)
+    ed = product_repo.get_edition_by_id(sample_eid)
     if ed and ed.get_available_stock() < 5:
         ed.stock_on_hand = max(ed.stock_on_hand, 50)
         ed.stock_reserved = 0
-        book_repo.update_product_stock(ed)
+        product_repo.update_product_stock(ed)
 
     # 1. Ràng buộc nghiệp vụ: Đặt hàng với Drone + COD phải bị từ chối
     bad_payload = {
@@ -666,13 +666,13 @@ def test_loyalty_points_earned_on_vietqr_and_cod():
 
     session = DatabaseSession()
     cart_repo = CartRepository(session)
-    book_repo = BookRepository(session)
+    product_repo = ProductRepository(session)
     sample_eid = _get_sample_edition_id()
-    edition = book_repo.get_edition_by_id(sample_eid)
+    edition = product_repo.get_edition_by_id(sample_eid)
     if edition.get_available_stock() < 5:
         edition.stock_on_hand = max(edition.stock_on_hand, 50)
         edition.stock_reserved = 0
-        book_repo.update_product_stock(edition)
+        product_repo.update_product_stock(edition)
 
     add_res = client.post(
         "/api/cart/items",

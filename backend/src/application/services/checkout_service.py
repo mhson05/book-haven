@@ -13,7 +13,7 @@ from ...domain.entities.stock_reservation import StockReservation
 from ...domain.exceptions import DroneOverweightException, OutOfStockException
 from ...infrastructure.adapters.vietqr_service import VietQRService
 from ...infrastructure.database import DatabaseSession
-from ...infrastructure.repositories.book_repository import BookRepository
+from ...infrastructure.repositories.product_repository import ProductRepository
 from ...infrastructure.repositories.cart_repository import CartRepository
 from ...infrastructure.repositories.order_repository import OrderRepository
 from ...infrastructure.repositories.user_repository import UserRepository
@@ -23,7 +23,7 @@ class CheckoutService:
     def __init__(
         self,
         session: DatabaseSession,
-        book_repo: BookRepository,
+        product_repo: ProductRepository,
         cart_repo: CartRepository,
         order_repo: OrderRepository,
         vietqr_service: VietQRService,
@@ -31,7 +31,7 @@ class CheckoutService:
         user_repo: Optional[UserRepository] = None,
     ):
         self.session = session
-        self.book_repo = book_repo
+        self.product_repo = product_repo
         self.cart_repo = cart_repo
         self.order_repo = order_repo
         self.vietqr_service = vietqr_service
@@ -77,7 +77,7 @@ class CheckoutService:
             products_map = {}
             for item in cart.items:
                 pid = item.product_id
-                prod = self.book_repo.get_product_by_id(pid)
+                prod = self.product_repo.get_product_by_id(pid)
                 if not prod:
                     raise ValueError(f"Sản phẩm {pid} không tồn tại trong kho.")
                 if not prod.check_availability(item.quantity):
@@ -174,7 +174,7 @@ class CheckoutService:
             for item in cart.items:
                 prod = products_map[item.product_id]
                 prod.reserve_stock(item.quantity)
-                self.book_repo.update_product_stock(prod)
+                self.product_repo.update_product_stock(prod)
 
                 res = StockReservation(
                     order_id=assigned_order_id,

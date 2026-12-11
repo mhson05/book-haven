@@ -18,7 +18,7 @@ from ...domain.exceptions import (
     InvalidOrderStateException,
 )
 from ...infrastructure.database import DatabaseSession
-from ...infrastructure.repositories.book_repository import BookRepository
+from ...infrastructure.repositories.product_repository import ProductRepository
 from ...infrastructure.repositories.order_repository import OrderRepository
 from ...infrastructure.repositories.user_repository import UserRepository
 from .loyalty_helper import award_loyalty_points_for_order
@@ -28,21 +28,21 @@ class InventoryService:
     def __init__(
         self,
         session: DatabaseSession,
-        book_repo: BookRepository,
+        product_repo: ProductRepository,
         order_repo: OrderRepository,
         user_repo: Optional[UserRepository] = None,
     ):
         self.session = session
-        self.book_repo = book_repo
+        self.product_repo = product_repo
         self.order_repo = order_repo
         self.user_repo = user_repo or UserRepository(session)
 
     def get_catalog_meta(self) -> Dict[str, Any]:
         """Lấy danh sách thể loại, tác giả và nhà xuất bản phục vụ tạo sản phẩm mới."""
         return {
-            "categories": self.book_repo.get_all_categories(),
-            "authors": self.book_repo.get_all_authors(),
-            "publishers": self.book_repo.get_all_publishers(),
+            "categories": self.product_repo.get_all_categories(),
+            "authors": self.product_repo.get_all_authors(),
+            "publishers": self.product_repo.get_all_publishers(),
         }
 
     def create_product(
@@ -64,7 +64,7 @@ class InventoryService:
         """Tạo mới sản phẩm sách và gắn vào danh mục thông qua Category.add_product()."""
         self.session.begin_transaction()
         try:
-            category = self.book_repo.get_category_by_id(int(category_id))
+            category = self.product_repo.get_category_by_id(int(category_id))
             if not category:
                 raise EntityNotFoundException("Category", str(category_id))
 
@@ -94,7 +94,7 @@ class InventoryService:
                     "Mã ISBN-13 không hợp lệ (cần 13 chữ số bắt đầu bằng 978 hoặc 979)."
                 )
 
-            saved_book = self.book_repo.create_book_product(book)
+            saved_book = self.product_repo.create_book_product(book)
             category.add_product(saved_book)
             active_count = category.get_active_product_count()
 
@@ -116,12 +116,12 @@ class InventoryService:
 
         self.session.begin_transaction()
         try:
-            product = self.book_repo.get_product_by_id(product_id)
+            product = self.product_repo.get_product_by_id(product_id)
             if not product:
                 raise EntityNotFoundException("Product", str(product_id))
 
             product.restock(quantity)
-            self.book_repo.update_product_stock(product)
+            self.product_repo.update_product_stock(product)
             self.session.commit()
             return product
         except Exception as e:
@@ -145,10 +145,10 @@ class InventoryService:
             affected_order_ids = set()
 
             for res in expired_list:
-                prod = self.book_repo.get_product_by_id(res["product_id"])
+                prod = self.product_repo.get_product_by_id(res["product_id"])
                 if prod:
                     prod.release_stock(res["reserved_quantity"])
-                    self.book_repo.update_product_stock(prod)
+                    self.product_repo.update_product_stock(prod)
 
                 self.order_repo.update_reservation_status(
                     res["reservation_id"], "RELEASED"
@@ -244,10 +244,10 @@ class InventoryService:
 
             if order.payment_method == "COD":
                 for item in order.items:
-                    prod = self.book_repo.get_product_by_id(item.product_id)
+                    prod = self.product_repo.get_product_by_id(item.product_id)
                     if prod:
                         prod.commit_stock(item.quantity)
-                        self.book_repo.update_product_stock(prod)
+                        self.product_repo.update_product_stock(prod)
                 self.order_repo.update_reservations_status_by_order(
                     order_id, "COMMITTED"
                 )
@@ -272,13 +272,13 @@ class InventoryService:
 
     def get_inventory_status(self) -> List[Dict[str, Any]]:
         """Lấy danh sách tất cả sản phẩm và trạng thái tồn kho thực tế / giữ chỗ / khả dụng."""
-        return self.book_repo.get_inventory_status()
+        return self.product_repo.get_inventory_status()
 
     def delete_product(self, product_id: int) -> Dict[str, Any]:
         """Xóa hoặc ngừng kinh doanh sản phẩm khỏi danh mục."""
         self.session.begin_transaction()
         try:
-            product = self.book_repo.get_product_by_id(int(product_id))
+            product = self.product_repo.get_product_by_id(int(product_id))
             if not product:
                 raise EntityNotFoundException("Product", str(product_id))
 
@@ -287,9 +287,9 @@ class InventoryService:
                     f"Sản phẩm '{product.name}' đang có {product.stock_reserved} cuốn giữ chỗ trong đơn hàng, không thể xóa."
                 )
 
-            res = self.book_repo.delete_product(int(product_id))
+            res = self.product_repo.delete_product(int(product_id))
             if product.category_id:
-                category = self.book_repo.get_category_by_id(product.category_id)
+                category = self.product_repo.get_category_by_id(product.category_id)
                 if category:
                     category.remove_product(int(product_id))
 
@@ -303,6 +303,33 @@ class InventoryService:
         except Exception as e:
             self.session.rollback()
             raise e
+
+    def get_orders(
+        self, status: Optional[str] = None, limit: int = 50, offset: int = 0
+    ) -> List[Dict[str, Any]]:
+        """Lấy danh sách đơn hàng cho quản trị và tự động cập nhật đơn Drone hoàn tất."""
+        orders = self.order_repo.get_all_orders(
+            status=status, limit=limit, offset=offset
+        )
+        for ord_dict in orders:
+            if (
+                ord_dict.get("status") == "SHIPPING"
+                and ord_dict.get("carrier") == "HANOI_DRONE"
+                and ord_dict.get("updated_at")
+            ):
+                try:
+                    raw_time = str(ord_dict["updated_at"]).split(".")[0]
+                    updated_dt = datetime.strptime(raw_time, "%Y-%m-%d %H:%M:%S")
+                    if (datetime.now() - updated_dt).total_seconds() >= 25:
+                        self.mark_delivered(int(ord_dict["order_id"]))
+                        ord_dict["status"] = "DELIVERED"
+                except Exception:
+                    pass
+        return orders
+
+    def count_orders(self, status: Optional[str] = None) -> int:
+        """Đếm tổng số đơn hàng theo trạng thái."""
+        return self.order_repo.count_all_orders(status=status)
 
     def get_revenue_report(self) -> Dict[str, Any]:
         """Báo cáo doanh thu thực thu và top bán chạy (BR06)."""

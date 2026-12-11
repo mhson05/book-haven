@@ -6,14 +6,14 @@ Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả 
 
 from ...domain.entities.cart import Cart
 from ...domain.exceptions import EntityNotFoundException, OutOfStockException
-from ...infrastructure.repositories.book_repository import BookRepository
+from ...infrastructure.repositories.product_repository import ProductRepository
 from ...infrastructure.repositories.cart_repository import CartRepository
 
 
 class CartService:
-    def __init__(self, cart_repo: CartRepository, book_repo: BookRepository):
+    def __init__(self, cart_repo: CartRepository, product_repo: ProductRepository):
         self.cart_repo = cart_repo
-        self.book_repo = book_repo
+        self.product_repo = product_repo
 
     def get_cart(self, customer_id: int) -> Cart:
         """Lấy giỏ hàng hiện tại của khách hàng (hoặc tạo mới nếu chưa có)."""
@@ -24,7 +24,7 @@ class CartService:
         if quantity <= 0:
             raise ValueError("Số lượng thêm vào giỏ phải lớn hơn 0.")
 
-        product = self.book_repo.get_product_by_id(int(product_id))
+        product = self.product_repo.get_product_by_id(int(product_id))
         if not product:
             raise EntityNotFoundException("Product", str(product_id))
 
@@ -71,7 +71,7 @@ class CartService:
         if quantity <= 0:
             return self.remove_item(customer_id, found_item.product_id)
 
-        product = self.book_repo.get_product_by_id(found_item.product_id)
+        product = self.product_repo.get_product_by_id(found_item.product_id)
         if not product:
             raise EntityNotFoundException("Product", str(found_item.product_id))
 

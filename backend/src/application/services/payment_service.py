@@ -12,7 +12,7 @@ from ...domain.entities.order import Order
 from ...domain.entities.payment import Payment
 from ...domain.exceptions import EntityNotFoundException, InvalidOrderStateException
 from ...infrastructure.database import DatabaseSession
-from ...infrastructure.repositories.book_repository import BookRepository
+from ...infrastructure.repositories.product_repository import ProductRepository
 from ...infrastructure.repositories.order_repository import OrderRepository
 from ...infrastructure.repositories.user_repository import UserRepository
 from .loyalty_helper import award_loyalty_points_for_order
@@ -23,12 +23,12 @@ class PaymentService:
         self,
         session: DatabaseSession,
         order_repo: OrderRepository,
-        book_repo: BookRepository,
+        product_repo: ProductRepository,
         user_repo: Optional[UserRepository] = None,
     ):
         self.session = session
         self.order_repo = order_repo
-        self.book_repo = book_repo
+        self.product_repo = product_repo
         self.user_repo = user_repo or UserRepository(session)
 
     def confirm_payment(
@@ -60,10 +60,10 @@ class PaymentService:
 
             # Khấu trừ kho chính thức (stock_on_hand -= qty, stock_reserved -= qty)
             for item in order.items:
-                prod = self.book_repo.get_product_by_id(item.product_id)
+                prod = self.product_repo.get_product_by_id(item.product_id)
                 if prod:
                     prod.commit_stock(item.quantity)
-                    self.book_repo.update_product_stock(prod)
+                    self.product_repo.update_product_stock(prod)
 
             # Cập nhật trạng thái bản ghi giữ chỗ sang COMMITTED qua OrderRepository
             self.order_repo.update_reservations_status_by_order(

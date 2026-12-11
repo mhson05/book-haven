@@ -6,14 +6,16 @@ Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả 
 
 import os
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import bcrypt
 import jwt
 
 from ...domain.entities.customer import Customer
+from ...domain.entities.order import Order
 from ...domain.entities.user import User
 from ...domain.exceptions import DomainException, EntityNotFoundException
+from ...infrastructure.repositories.order_repository import OrderRepository
 from ...infrastructure.repositories.user_repository import UserRepository
 
 DEFAULT_SECRET = "bookhaven-ecommerce-secret-key-pttkhttt-2026-ptit-security"
@@ -22,9 +24,15 @@ ACCESS_TOKEN_EXPIRE_HOURS = 24
 
 
 class AuthService:
-    def __init__(self, user_repo: UserRepository, secret_key: Optional[str] = None):
+    def __init__(
+        self,
+        user_repo: UserRepository,
+        secret_key: Optional[str] = None,
+        order_repo: Optional[OrderRepository] = None,
+    ):
         self.user_repo = user_repo
         self.secret_key = secret_key or os.getenv("JWT_SECRET_KEY", DEFAULT_SECRET)
+        self.order_repo = order_repo
 
     def hash_password(self, password: str) -> str:
         salt = bcrypt.gensalt(rounds=12)
@@ -139,3 +147,9 @@ class AuthService:
         if not user:
             raise EntityNotFoundException("User", str(user_id))
         return user
+
+    def get_user_orders(self, user_id: str) -> List[Order]:
+        """Lấy lịch sử đơn hàng của người dùng."""
+        if self.order_repo is None:
+            raise ValueError("Chưa cấu hình OrderRepository cho AuthService.")
+        return self.order_repo.get_orders_by_customer(user_id)

@@ -7,9 +7,8 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from ..presentation.controller.AuthController import AuthController
-from ..presentation.dependencies import get_auth_service, get_order_repo, get_current_user
+from ..presentation.dependencies import get_auth_service, get_current_user
 from ..application.services.auth_service import AuthService
-from ..infrastructure.repositories.order_repository import OrderRepository
 from ..domain.entities.user import User
 from ..domain.entities.order import Order
 from ..domain.exceptions import DomainException
@@ -58,9 +57,8 @@ def _serialize_order_summary(order: Order) -> Dict[str, Any]:
 def login(
     request: LoginWebRequest,
     auth_service: AuthService = Depends(get_auth_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AuthController(auth_service, order_repo)
+    controller = AuthController(auth_service)
     try:
         token, user = controller.login(request.username, request.password)
         return serialize_token(token, user)
@@ -72,9 +70,8 @@ def login(
 def register(
     request: RegisterWebRequest,
     auth_service: AuthService = Depends(get_auth_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AuthController(auth_service, order_repo)
+    controller = AuthController(auth_service)
     try:
         token, user = controller.register(
             username=request.username,
@@ -93,9 +90,8 @@ def register(
 def get_current_user_profile(
     current_user: User = Depends(get_current_user),
     auth_service: AuthService = Depends(get_auth_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AuthController(auth_service, order_repo)
+    controller = AuthController(auth_service)
     user = controller.get_profile(str(current_user.user_id))
     return serialize_user_profile(user)
 
@@ -104,8 +100,7 @@ def get_current_user_profile(
 def get_user_orders(
     current_user: User = Depends(get_current_user),
     auth_service: AuthService = Depends(get_auth_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AuthController(auth_service, order_repo)
+    controller = AuthController(auth_service)
     orders = controller.get_user_orders(str(current_user.user_id))
     return [_serialize_order_summary(o) for o in orders]

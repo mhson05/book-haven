@@ -21,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 
 from src.application.services.inventory_service import InventoryService
 from src.infrastructure.database import DatabaseSession
-from src.infrastructure.repositories.book_repository import BookRepository
+from src.infrastructure.repositories.product_repository import ProductRepository
 from src.infrastructure.repositories.order_repository import OrderRepository
 from src.web.admin_router import router as admin_router
 from src.web.auth_router import router as auth_router
@@ -52,9 +52,9 @@ async def reservation_cleanup_worker():
     while True:
         try:
             session = DatabaseSession()
-            book_repo = BookRepository(session)
+            product_repo = ProductRepository(session)
             order_repo = OrderRepository(session)
-            inventory_service = InventoryService(session, book_repo, order_repo)
+            inventory_service = InventoryService(session, product_repo, order_repo)
 
             released = inventory_service.cleanup_expired_reservations()
             if released > 0:

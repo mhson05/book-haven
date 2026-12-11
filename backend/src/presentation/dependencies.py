@@ -9,6 +9,7 @@ from fastapi import Depends, Header, HTTPException, status
 
 from ..application.services.auth_service import AuthService
 from ..application.services.cart_service import CartService
+from ..application.services.catalog_service import CatalogService
 from ..application.services.chatbot_service import ChatbotService
 from ..application.services.checkout_service import CheckoutService
 from ..application.services.inventory_service import InventoryService
@@ -22,7 +23,7 @@ from ..infrastructure.adapters.sentence_transformer_adapter import (
 )
 from ..infrastructure.adapters.vietqr_service import VietQRService
 from ..infrastructure.database import DatabaseSession
-from ..infrastructure.repositories.book_repository import BookRepository
+from ..infrastructure.repositories.product_repository import ProductRepository
 from ..infrastructure.repositories.cart_repository import CartRepository
 from ..infrastructure.repositories.order_repository import OrderRepository
 from ..infrastructure.repositories.user_repository import UserRepository
@@ -43,8 +44,10 @@ def get_db_session():
         session.close()
 
 
-def get_book_repo(session: DatabaseSession = Depends(get_db_session)) -> BookRepository:
-    return BookRepository(session)
+def get_product_repo(
+    session: DatabaseSession = Depends(get_db_session),
+) -> ProductRepository:
+    return ProductRepository(session)
 
 
 def get_cart_repo(session: DatabaseSession = Depends(get_db_session)) -> CartRepository:
@@ -61,27 +64,36 @@ def get_user_repo(session: DatabaseSession = Depends(get_db_session)) -> UserRep
     return UserRepository(session)
 
 
-def get_auth_service(user_repo: UserRepository = Depends(get_user_repo)) -> AuthService:
-    return AuthService(user_repo)
+def get_auth_service(
+    user_repo: UserRepository = Depends(get_user_repo),
+    order_repo: OrderRepository = Depends(get_order_repo),
+) -> AuthService:
+    return AuthService(user_repo, order_repo=order_repo)
+
+
+def get_catalog_service(
+    product_repo: ProductRepository = Depends(get_product_repo),
+) -> CatalogService:
+    return CatalogService(product_repo)
 
 
 def get_cart_service(
     cart_repo: CartRepository = Depends(get_cart_repo),
-    book_repo: BookRepository = Depends(get_book_repo),
+    product_repo: ProductRepository = Depends(get_product_repo),
 ) -> CartService:
-    return CartService(cart_repo, book_repo)
+    return CartService(cart_repo, product_repo)
 
 
 def get_checkout_service(
     session: DatabaseSession = Depends(get_db_session),
-    book_repo: BookRepository = Depends(get_book_repo),
+    product_repo: ProductRepository = Depends(get_product_repo),
     cart_repo: CartRepository = Depends(get_cart_repo),
     order_repo: OrderRepository = Depends(get_order_repo),
     user_repo: UserRepository = Depends(get_user_repo),
 ) -> CheckoutService:
     return CheckoutService(
         session=session,
-        book_repo=book_repo,
+        product_repo=product_repo,
         cart_repo=cart_repo,
         order_repo=order_repo,
         vietqr_service=_vietqr_service,
@@ -90,40 +102,40 @@ def get_checkout_service(
 
 
 def get_search_service(
-    book_repo: BookRepository = Depends(get_book_repo),
+    product_repo: ProductRepository = Depends(get_product_repo),
 ) -> SearchService:
     return SearchService(
-        book_repo=book_repo,
+        product_repo=product_repo,
         transformer_adapter=_sentence_adapter,
         image_hasher=_image_hasher,
     )
 
 
 def get_chatbot_service(
-    book_repo: BookRepository = Depends(get_book_repo),
+    product_repo: ProductRepository = Depends(get_product_repo),
     search_service: SearchService = Depends(get_search_service),
 ) -> ChatbotService:
     return ChatbotService(
-        book_repo=book_repo, search_service=search_service, llm_adapter=_cloudflare_llm
+        product_repo=product_repo, search_service=search_service, llm_adapter=_cloudflare_llm
     )
 
 
 def get_payment_service(
     session: DatabaseSession = Depends(get_db_session),
     order_repo: OrderRepository = Depends(get_order_repo),
-    book_repo: BookRepository = Depends(get_book_repo),
+    product_repo: ProductRepository = Depends(get_product_repo),
     user_repo: UserRepository = Depends(get_user_repo),
 ) -> PaymentService:
-    return PaymentService(session, order_repo, book_repo, user_repo)
+    return PaymentService(session, order_repo, product_repo, user_repo)
 
 
 def get_inventory_service(
     session: DatabaseSession = Depends(get_db_session),
-    book_repo: BookRepository = Depends(get_book_repo),
+    product_repo: ProductRepository = Depends(get_product_repo),
     order_repo: OrderRepository = Depends(get_order_repo),
     user_repo: UserRepository = Depends(get_user_repo),
 ) -> InventoryService:
-    return InventoryService(session, book_repo, order_repo, user_repo)
+    return InventoryService(session, product_repo, order_repo, user_repo)
 
 
 def get_current_user_optional(

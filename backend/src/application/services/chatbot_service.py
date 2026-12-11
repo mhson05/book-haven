@@ -8,7 +8,7 @@ Tuân thủ chuẩn UML: Trả về Runtime Class ChatbotResult, không dùng DT
 from typing import Any, Dict, List, Optional
 
 from ...infrastructure.adapters.cloudflare_llm import CloudflareLLMAdapter
-from ...infrastructure.repositories.book_repository import BookRepository
+from ...infrastructure.repositories.product_repository import ProductRepository
 from .chatbot_result import ChatbotResult
 from .search_service import SearchService
 
@@ -56,11 +56,11 @@ NGUYÊN TẮC PHẢN HỒI:
 class ChatbotService:
     def __init__(
         self,
-        book_repo: BookRepository,
+        product_repo: ProductRepository,
         search_service: SearchService,
         llm_adapter: Optional[CloudflareLLMAdapter] = None,
     ):
-        self.book_repo = book_repo
+        self.product_repo = product_repo
         self.search_service = search_service
         self.llm_adapter = llm_adapter or CloudflareLLMAdapter()
 
@@ -271,7 +271,7 @@ class ChatbotService:
             if not is_relevant:
                 continue
 
-            editions = self.book_repo.get_editions_by_book_id(book_id)
+            editions = self.product_repo.get_editions_by_book_id(book_id)
             for ed in editions:
                 avail = ed.get_available_stock()
                 if avail > 0:

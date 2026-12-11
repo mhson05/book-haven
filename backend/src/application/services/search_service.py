@@ -14,7 +14,7 @@ from ...infrastructure.adapters.image_hasher import ImageHasher
 from ...infrastructure.adapters.sentence_transformer_adapter import (
     SentenceTransformerAdapter,
 )
-from ...infrastructure.repositories.book_repository import BookRepository
+from ...infrastructure.repositories.product_repository import ProductRepository
 from .search_result import SearchResult
 
 VIETNAMESE_STOPWORDS = {
@@ -109,11 +109,11 @@ def normalize_vietnamese_tones(text: str) -> str:
 class SearchService:
     def __init__(
         self,
-        book_repo: BookRepository,
+        product_repo: ProductRepository,
         transformer_adapter: Optional[SentenceTransformerAdapter] = None,
         image_hasher: Optional[ImageHasher] = None,
     ):
-        self.book_repo = book_repo
+        self.product_repo = product_repo
         self.transformer = transformer_adapter or SentenceTransformerAdapter()
         self.hasher = image_hasher or ImageHasher()
         self._cover_hashes_cache: Dict[str, str] = {}
@@ -126,7 +126,7 @@ class SearchService:
         limit: int = 20,
     ) -> SearchResult:
         """Tìm kiếm từ khóa chuẩn xác qua SQL LIKE kết hợp lọc danh mục và quy cách bìa."""
-        raw_items = self.book_repo.search_books_sql(
+        raw_items = self.product_repo.search_books_sql(
             keyword, category_id, binding_type, limit
         )
 
@@ -175,7 +175,7 @@ class SearchService:
         query_clean = unicodedata.normalize("NFC", query.strip())
         query_norm = normalize_vietnamese_tones(query_clean)
         query_vec = self.transformer.encode(query_clean)
-        all_embeddings = self.book_repo.get_all_embeddings()
+        all_embeddings = self.product_repo.get_all_embeddings()
 
         raw_words = [
             w
@@ -262,11 +262,11 @@ class SearchService:
 
         results = []
         for bid, h_score, c_sim in top_candidates:
-            book_dict = self.book_repo.get_book_by_id(int(bid))
+            book_dict = self.product_repo.get_book_by_id(int(bid))
             if not book_dict or not book_dict.get("is_active"):
                 continue
 
-            editions = self.book_repo.get_editions_by_book_id(int(bid))
+            editions = self.product_repo.get_editions_by_book_id(int(bid))
             prices = (
                 [ed.unit_price for ed in editions]
                 if editions
@@ -317,7 +317,7 @@ class SearchService:
         if not image_bytes:
             return SearchResult(results=[], search_mode="visual_dhash")
 
-        all_books = self.book_repo.get_all_books(limit=500)
+        all_books = self.product_repo.get_all_books(limit=500)
         known_hashes = {}
 
         for b in all_books:
@@ -360,7 +360,7 @@ class SearchService:
         if not best_id:
             return SearchResult(results=[], search_mode="visual_dhash")
 
-        book_dict = self.book_repo.get_book_by_id(int(best_id))
+        book_dict = self.product_repo.get_book_by_id(int(best_id))
         if not book_dict or not book_dict.get("is_active"):
             return SearchResult(results=[], search_mode="visual_dhash")
 

@@ -6,8 +6,8 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from ..presentation.controller.ProductCatalogController import ProductCatalogController
-from ..infrastructure.repositories.book_repository import BookRepository
-from ..presentation.dependencies import get_book_repo
+from ..application.services.catalog_service import CatalogService
+from ..presentation.dependencies import get_catalog_service
 
 router = APIRouter(tags=["Books & Categories"])
 
@@ -21,9 +21,9 @@ def list_books(
     sort: Optional[str] = Query(None, description="Sắp xếp: default | price_asc | price_desc | title_asc"),
     limit: int = Query(500, ge=1, le=1000),
     offset: int = Query(0, ge=0),
-    book_repo: BookRepository = Depends(get_book_repo),
+    catalog_service: CatalogService = Depends(get_catalog_service),
 ):
-    controller = ProductCatalogController(book_repo)
+    controller = ProductCatalogController(catalog_service)
     books = controller.list_books(
         category_id=category_id,
         min_price=min_price,
@@ -43,8 +43,11 @@ def list_books(
 
 
 @router.get("/books/{book_id}")
-def get_book_detail(book_id: str, book_repo: BookRepository = Depends(get_book_repo)):
-    controller = ProductCatalogController(book_repo)
+def get_book_detail(
+    book_id: str,
+    catalog_service: CatalogService = Depends(get_catalog_service),
+):
+    controller = ProductCatalogController(catalog_service)
     detail = controller.get_book_detail(book_id)
     if not detail:
         raise HTTPException(
@@ -55,7 +58,7 @@ def get_book_detail(book_id: str, book_repo: BookRepository = Depends(get_book_r
 
 
 @router.get("/categories")
-def list_categories(book_repo: BookRepository = Depends(get_book_repo)):
-    controller = ProductCatalogController(book_repo)
+def list_categories(catalog_service: CatalogService = Depends(get_catalog_service)):
+    controller = ProductCatalogController(catalog_service)
     categories = controller.list_categories()
     return {"total": len(categories), "categories": categories}

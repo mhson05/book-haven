@@ -8,11 +8,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from ..presentation.controller.AdminController import AdminController
 from ..presentation.dependencies import (
     get_inventory_service,
-    get_order_repo,
     require_admin,
 )
 from ..application.services.inventory_service import InventoryService
-from ..infrastructure.repositories.order_repository import OrderRepository
 from ..domain.exceptions import (
     EntityNotFoundException,
     InvalidOrderStateException,
@@ -31,18 +29,16 @@ router = APIRouter(
 @router.get("/inventory")
 def get_inventory(
     inventory_service: InventoryService = Depends(get_inventory_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AdminController(inventory_service, order_repo)
+    controller = AdminController(inventory_service)
     return {"inventory": controller.get_inventory()}
 
 
 @router.get("/catalog-meta")
 def get_catalog_meta(
     inventory_service: InventoryService = Depends(get_inventory_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AdminController(inventory_service, order_repo)
+    controller = AdminController(inventory_service)
     return controller.get_catalog_meta()
 
 
@@ -50,9 +46,8 @@ def get_catalog_meta(
 def create_product(
     request: CreateProductWebRequest,
     inventory_service: InventoryService = Depends(get_inventory_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AdminController(inventory_service, order_repo)
+    controller = AdminController(inventory_service)
     try:
         result = controller.create_product(
             category_id=request.category_id,
@@ -88,9 +83,8 @@ def create_product(
 def delete_product(
     product_id: int,
     inventory_service: InventoryService = Depends(get_inventory_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AdminController(inventory_service, order_repo)
+    controller = AdminController(inventory_service)
     try:
         result = controller.delete_product(product_id=product_id)
         msg = (
@@ -109,9 +103,8 @@ def delete_product(
 def restock(
     request: RestockWebRequest,
     inventory_service: InventoryService = Depends(get_inventory_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AdminController(inventory_service, order_repo)
+    controller = AdminController(inventory_service)
     try:
         updated_edition = controller.restock(
             product_id=int(request.edition_id), quantity=request.quantity
@@ -135,9 +128,8 @@ def get_orders(
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
     inventory_service: InventoryService = Depends(get_inventory_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AdminController(inventory_service, order_repo)
+    controller = AdminController(inventory_service)
     orders = controller.get_orders(status=status, limit=limit, offset=offset)
     total = controller.count_orders(status=status)
     return {"total": total, "orders": orders, "limit": limit, "offset": offset}
@@ -148,9 +140,8 @@ def dispatch_order(
     order_id: str,
     request: DispatchOrderWebRequest,
     inventory_service: InventoryService = Depends(get_inventory_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AdminController(inventory_service, order_repo)
+    controller = AdminController(inventory_service)
     try:
         order = controller.dispatch_order(
             order_id=int(order_id), carrier_name=request.carrier
@@ -167,8 +158,9 @@ def mark_delivered(
     order_id: str,
     inventory_service: InventoryService = Depends(get_inventory_service),
 ):
+    controller = AdminController(inventory_service)
     try:
-        order = inventory_service.mark_delivered(int(order_id))
+        order = controller.mark_delivered(int(order_id))
         return serialize_order(order)
     except EntityNotFoundException as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
@@ -179,7 +171,6 @@ def mark_delivered(
 @router.get("/reports/revenue")
 def get_revenue_report(
     inventory_service: InventoryService = Depends(get_inventory_service),
-    order_repo: OrderRepository = Depends(get_order_repo),
 ):
-    controller = AdminController(inventory_service, order_repo)
+    controller = AdminController(inventory_service)
     return controller.get_revenue_report()
