@@ -3,9 +3,12 @@ Infrastructure Adapter: ImageHasher
 So khớp thị giác ảnh bìa sách (Perceptual Image Hash - dHash) sử dụng thư viện Pillow (FR08).
 Chạy offline 100%, phản hồi < 5ms.
 """
+
 import io
+from typing import Dict, Optional, Tuple
+
 from PIL import Image
-from typing import Tuple, Optional, Dict
+
 
 class ImageHasher:
     @staticmethod
@@ -43,7 +46,7 @@ class ImageHasher:
         cls,
         uploaded_bytes: bytes,
         known_covers: Dict[str, str],  # book_id -> image_hash
-        max_distance_threshold: int = 24
+        max_distance_threshold: int = 24,
     ) -> Tuple[Optional[str], float]:
         """
         Tìm cuốn sách có ảnh bìa khớp nhất.

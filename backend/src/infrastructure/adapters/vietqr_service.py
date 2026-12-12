@@ -2,20 +2,21 @@
 Infrastructure Adapter: VietQRService
 Sinh mã VietQR động chuẩn ngân hàng MBBank phục vụ thanh toán trực tuyến tức thì.
 """
+
 import os
 import urllib.parse
-from typing import Dict, Any
+from typing import Any, Dict
+
 
 class VietQRService:
     def __init__(
-        self,
-        bank_id: str = None,
-        account_no: str = None,
-        account_name: str = None
+        self, bank_id: str = None, account_no: str = None, account_name: str = None
     ):
         self.bank_id = bank_id or os.getenv("BANK_ID", "MB")
         self.account_no = account_no or os.getenv("BANK_ACCOUNT_NO", "0912345678")
-        self.account_name = account_name or os.getenv("BANK_ACCOUNT_NAME", "NHA SACH BOOKHAVEN")
+        self.account_name = account_name or os.getenv(
+            "BANK_ACCOUNT_NAME", "NHA SACH BOOKHAVEN"
+        )
 
     def generate_payment_qr(self, order_id: str, amount: int) -> Dict[str, Any]:
         """
@@ -40,5 +41,5 @@ class VietQRService:
             "account_name": self.account_name,
             "amount": amount,
             "order_id": order_id,
-            "transfer_memo": memo
+            "transfer_memo": memo,
         }

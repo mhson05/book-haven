@@ -3,8 +3,10 @@ Infrastructure Adapter: CloudflareLLMAdapter
 Tích hợp trực tiếp dịch vụ suy luận trí tuệ nhân tạo Cloudflare Workers AI
 (@cf/meta/llama-3.1-8b-instruct) cho Trợ lý ảo Chatbot Bookie (FR21).
 """
+
 import os
 from typing import Optional
+
 import httpx
 
 
@@ -17,7 +19,9 @@ class CloudflareLLMAdapter:
     ):
         self.account_id = account_id or os.getenv("CF_ACCOUNT_ID", "")
         self.api_token = api_token or os.getenv("CF_API_TOKEN", "")
-        self.model = model or os.getenv("CF_LLM_MODEL", "@cf/meta/llama-3.1-8b-instruct")
+        self.model = model or os.getenv(
+            "CF_LLM_MODEL", "@cf/meta/llama-3.1-8b-instruct"
+        )
 
     def generate_chat_response(self, system_prompt: str, user_message: str) -> str:
         """Gọi trực tiếp Cloudflare Workers AI và trả về phản hồi thực từ mô hình LLM."""

@@ -3,25 +3,33 @@ Infrastructure: DatabaseSession
 Quản lý kết nối vật lý và ranh giới giao dịch CSDL SQLite (Transaction Management).
 Khớp 100% với Listing 4.6 trong Báo cáo Thiết kế BookHaven.
 """
-import sqlite3
+
 import os
+import sqlite3
 from typing import Optional
 
-DEFAULT_DB_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "db", "bookhaven.db")
+DEFAULT_DB_PATH = os.path.join(
+    os.path.dirname(__file__), "..", "..", "db", "bookhaven.db"
+)
+
 
 class DatabaseSession:
-    def __init__(self, db_path: Optional[str] = None):
+    def __init__(self, db_path: str | None = None):
         self.db_path = db_path or os.getenv("DB_PATH", DEFAULT_DB_PATH)
         # Chuẩn hóa đường dẫn tuyệt đối
         if not os.path.isabs(self.db_path):
-            self.db_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", self.db_path))
-        self._conn: Optional[sqlite3.Connection] = None
+            self.db_path = os.path.abspath(
+                os.path.join(os.path.dirname(__file__), "..", "..", self.db_path)
+            )
+        self._conn: sqlite3.Connection | None = None
         self._in_transaction: bool = False
 
     def get_connection(self) -> sqlite3.Connection:
         if self._conn is None:
             os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
-            self._conn = sqlite3.connect(self.db_path, check_same_thread=False, isolation_level=None)
+            self._conn = sqlite3.connect(
+                self.db_path, check_same_thread=False, isolation_level=None
+            )
             self._conn.row_factory = sqlite3.Row
             # Bắt buộc bật ràng buộc khóa ngoại (PRAGMA foreign_keys = ON)
             self._conn.execute("PRAGMA foreign_keys = ON;")
