@@ -5,12 +5,15 @@ Sinh mã VietQR động chuẩn ngân hàng MBBank phục vụ thanh toán trự
 
 import os
 import urllib.parse
-from typing import Any, Dict
+from typing import Any
 
 
 class VietQRService:
     def __init__(
-        self, bank_id: str = None, account_no: str = None, account_name: str = None
+        self,
+        bank_id: str | None = None,
+        account_no: str | None = None,
+        account_name: str | None = None,
     ):
         self.bank_id = bank_id or os.getenv("BANK_ID", "MB")
         self.account_no = account_no or os.getenv("BANK_ACCOUNT_NO", "0912345678")
@@ -18,7 +21,7 @@ class VietQRService:
             "BANK_ACCOUNT_NAME", "NHA SACH BOOKHAVEN"
         )
 
-    def generate_payment_qr(self, order_id: str, amount: int) -> Dict[str, Any]:
+    def generate_payment_qr(self, order_id: str, amount: int) -> dict[str, Any]:
         """
         Sinh URL hình ảnh VietQR động và thông tin chuyển khoản chuẩn xác.
         """

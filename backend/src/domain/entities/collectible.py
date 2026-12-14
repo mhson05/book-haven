@@ -5,7 +5,7 @@ Khớp 100% với Hình 4.3. KHÔNG dùng Enum - origin, material, dimensions l�
 """
 
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any
 
 from src.domain.entities.product import Product
 
@@ -13,21 +13,21 @@ from src.domain.entities.product import Product
 class Collectible(Product):
     def __init__(
         self,
-        product_id: Optional[int] = None,
+        product_id: int | None = None,
         sku: str = "",
         name: str = "",
         unit_price: int = 0,
         weight_gram: int = 0,
         stock_on_hand: int = 0,
         stock_reserved: int = 0,
-        category_id: Optional[int] = None,
+        category_id: int | None = None,
         description: str = "",
         cover_image: str = "",
         is_active: bool = True,
         origin: str = "",
         material: str = "",
         dimensions: str = "",
-        created_at: Optional[datetime] = None,
+        created_at: datetime | None = None,
     ):
         super().__init__(
             product_id=product_id,
@@ -63,7 +63,7 @@ class Collectible(Product):
     def is_searchable(self) -> bool:
         return self._is_active and self.get_available_stock() > 0
 
-    def get_specifications(self) -> Dict[str, Any]:
+    def get_specifications(self) -> dict[str, Any]:
         return {
             "kind": "COLLECTIBLE",
             "origin": self._origin,

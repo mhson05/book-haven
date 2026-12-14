@@ -4,31 +4,30 @@ Bản ghi khóa giữ chỗ kho tạm thời 15 phút trong phiên Checkout (BR0
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - status là chuỗi ('PENDING', 'COMMITTED', 'RELEASED').
 """
 
-from typing import Optional
-from datetime import datetime
+from datetime import UTC, datetime
 
 
 class StockReservation:
     def __init__(
         self,
-        reservation_id: Optional[int] = None,
+        reservation_id: int | None = None,
         order_id: int = 0,
         product_id: int = 0,
         reserved_quantity: int = 1,
-        expires_at: Optional[datetime] = None,
+        expires_at: datetime | None = None,
         status: str = "PENDING",
-        created_at: Optional[datetime] = None,
+        created_at: datetime | None = None,
     ):
         self._reservation_id = reservation_id
         self._order_id = order_id
         self._product_id = product_id
         self._reserved_quantity = reserved_quantity
-        self._expires_at = expires_at or datetime.utcnow()
+        self._expires_at = expires_at or datetime.now(UTC).replace(tzinfo=None)
         self._status = status
-        self._created_at = created_at or datetime.utcnow()
+        self._created_at = created_at or datetime.now(UTC).replace(tzinfo=None)
 
     @property
-    def reservation_id(self) -> Optional[int]:
+    def reservation_id(self) -> int | None:
         return self._reservation_id
 
     @property
@@ -60,7 +59,7 @@ class StockReservation:
         """Kiểm tra thời điểm hiện tại đã vượt quá mốc 15 phút chưa."""
         if self._status != "PENDING":
             return False
-        return datetime.utcnow() > self._expires_at
+        return datetime.now(UTC).replace(tzinfo=None) > self._expires_at
 
     def commit(self) -> None:
         """Chuyển trạng thái giữ chỗ sang COMMITTED khi đơn hàng thanh toán thành công."""

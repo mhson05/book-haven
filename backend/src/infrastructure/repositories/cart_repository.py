@@ -4,12 +4,13 @@ Quản lý lưu trữ trạng thái giỏ hàng và danh mục sản phẩm ch�
 Khớp 100% với Hình 4.3, 4.4 và CSDL 17 bảng.
 KHÔNG dùng Enum.
 """
-from src.infrastructure.database import DatabaseSession
+
+from src.domain.entities.book import Book
 from src.domain.entities.cart import Cart
 from src.domain.entities.cart_item import CartItem
-from src.domain.entities.book import Book
-from src.domain.entities.stationery import Stationery
 from src.domain.entities.collectible import Collectible
+from src.domain.entities.stationery import Stationery
+from src.infrastructure.database import DatabaseSession
 
 
 class CartRepository:
@@ -18,21 +19,24 @@ class CartRepository:
 
     def get_or_create_cart(self, customer_id: int) -> Cart:
         conn = self.session.get_connection()
-        row = conn.execute("SELECT cart_id FROM carts WHERE customer_id = ?;", (customer_id,)).fetchone()
+        row = conn.execute(
+            "SELECT cart_id FROM carts WHERE customer_id = ?;", (customer_id,)
+        ).fetchone()
         if row:
             cart_id = row["cart_id"]
         else:
             # Tạo mới giỏ hàng
             cur = conn.execute(
-                "INSERT INTO carts (customer_id) VALUES (?);",
-                (customer_id,)
+                "INSERT INTO carts (customer_id) VALUES (?);", (customer_id,)
             )
             cart_id = cur.lastrowid
         return self.get_cart_by_id(cart_id)
 
     def get_cart_by_id(self, cart_id: int) -> Cart:
         conn = self.session.get_connection()
-        cart_row = conn.execute("SELECT customer_id FROM carts WHERE cart_id = ?;", (cart_id,)).fetchone()
+        cart_row = conn.execute(
+            "SELECT customer_id FROM carts WHERE cart_id = ?;", (cart_id,)
+        ).fetchone()
         customer_id = cart_row["customer_id"] if cart_row else 0
         cart = Cart(cart_id=cart_id, customer_id=customer_id)
 
@@ -145,7 +149,7 @@ class CartRepository:
         conn = self.session.get_connection()
         conn.execute(
             "DELETE FROM cart_items WHERE cart_id = ? AND product_id = ?;",
-            (cart_id, product_id)
+            (cart_id, product_id),
         )
 
     def clear_cart(self, cart_id: int) -> None:

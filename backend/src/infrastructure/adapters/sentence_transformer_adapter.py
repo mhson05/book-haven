@@ -4,7 +4,6 @@ Mô hình nhúng ngữ nghĩa thực tế all-MiniLM-L6-v2 (d=384) phục vụ S
 """
 
 import os
-from typing import List
 
 
 class SentenceTransformerAdapter:
@@ -26,13 +25,13 @@ class SentenceTransformerAdapter:
             print(
                 f"[AI Model] Loaded sentence-transformers '{model_name}' successfully."
             )
-        except Exception as e:
+        except (ImportError, OSError, RuntimeError, ValueError) as e:
             print(
                 f"[AI Model] sentence-transformers fallback active ({e}). Using deterministic 384-dim dense vector encoder."
             )
             self._model = None
 
-    def encode(self, text: str, dim: int = 384) -> List[float]:
+    def encode(self, text: str, dim: int = 384) -> list[float]:
         """
         Sinh vector dense chuẩn hóa L2-norm = 1.0 trực tiếp từ mô hình Transformer (FR_AI02).
         Hỗ trợ fallback deterministic cho môi trường không có PyTorch.

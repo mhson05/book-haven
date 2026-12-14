@@ -4,20 +4,22 @@ Thực thi các câu lệnh truy vấn CSDL cho Products, Books, Stationeries, C
 Khớp 100% với cấu trúc 17 bảng (Table-per-subclass).
 KHÔNG dùng Enum.
 """
-from typing import List, Optional, Dict, Any
-from src.infrastructure.database import DatabaseSession
+
+from typing import Any
+
 from src.domain.entities.book import Book
 from src.domain.entities.category import Category
-from src.domain.entities.stationery import Stationery
 from src.domain.entities.collectible import Collectible
 from src.domain.entities.product import Product
+from src.domain.entities.stationery import Stationery
+from src.infrastructure.database import DatabaseSession
 
 
 class ProductRepository:
     def __init__(self, session: DatabaseSession):
         self.session = session
 
-    def get_book_by_id(self, product_id: int) -> Optional[Dict[str, Any]]:
+    def get_book_by_id(self, product_id: int) -> dict[str, Any] | None:
         conn = self.session.get_connection()
         query = """
         SELECT p.product_id, p.product_id as book_id, p.category_id, p.sku, p.name as title, p.unit_price, p.weight_gram,
@@ -43,13 +45,13 @@ class ProductRepository:
 
     def _build_books_filter(
         self,
-        category_id: Optional[int] = None,
-        min_price: Optional[int] = None,
-        max_price: Optional[int] = None,
-        max_weight: Optional[int] = None,
+        category_id: int | None = None,
+        min_price: int | None = None,
+        max_price: int | None = None,
+        max_weight: int | None = None,
     ):
         conditions = ["p.is_active = 1"]
-        params: List[Any] = []
+        params: list[Any] = []
 
         if category_id:
             conditions.append("p.category_id = ?")
@@ -68,10 +70,10 @@ class ProductRepository:
 
     def count_books(
         self,
-        category_id: Optional[int] = None,
-        min_price: Optional[int] = None,
-        max_price: Optional[int] = None,
-        max_weight: Optional[int] = None,
+        category_id: int | None = None,
+        min_price: int | None = None,
+        max_price: int | None = None,
+        max_weight: int | None = None,
     ) -> int:
         conn = self.session.get_connection()
         where_clause, params = self._build_books_filter(
@@ -88,14 +90,14 @@ class ProductRepository:
 
     def get_all_books(
         self,
-        category_id: Optional[int] = None,
-        min_price: Optional[int] = None,
-        max_price: Optional[int] = None,
-        max_weight: Optional[int] = None,
-        sort: Optional[str] = None,
+        category_id: int | None = None,
+        min_price: int | None = None,
+        max_price: int | None = None,
+        max_weight: int | None = None,
+        sort: str | None = None,
         limit: int = 50,
-        offset: int = 0
-    ) -> List[Dict[str, Any]]:
+        offset: int = 0,
+    ) -> list[dict[str, Any]]:
         conn = self.session.get_connection()
         where_clause, params = self._build_books_filter(
             category_id=category_id,
@@ -137,16 +139,16 @@ class ProductRepository:
         rows = conn.execute(query, params).fetchall()
         return [dict(r) for r in rows]
 
-    def get_edition_by_id(self, product_id: int) -> Optional[Book]:
+    def get_edition_by_id(self, product_id: int) -> Book | None:
         """Tương thích với các service cũ gọi get_edition_by_id."""
         return self.get_book_entity_by_id(product_id)
 
-    def get_editions_by_book_id(self, product_id: int) -> List[Any]:
+    def get_editions_by_book_id(self, product_id: int) -> list[Any]:
         """Tương thích với API get_book_detail: trả về Product entity tương ứng (Book, Stationery hoặc Collectible)."""
         product = self.get_product_by_id(int(product_id))
         return [product] if product else []
 
-    def get_book_entity_by_id(self, product_id: int) -> Optional[Book]:
+    def get_book_entity_by_id(self, product_id: int) -> Book | None:
         conn = self.session.get_connection()
         query = """
         SELECT p.*, b.isbn13, b.author_id, b.publisher_id, b.publish_year, b.binding_type
@@ -176,7 +178,7 @@ class ProductRepository:
             binding_type=row["binding_type"],
         )
 
-    def get_product_by_id(self, product_id: int) -> Optional[Product]:
+    def get_product_by_id(self, product_id: int) -> Product | None:
         """Lấy thực thể Product tổng quát (Book, Stationery hoặc Collectible)."""
         book = self.get_book_entity_by_id(product_id)
         if book:
@@ -184,12 +186,15 @@ class ProductRepository:
 
         conn = self.session.get_connection()
         # Thử Stationery
-        row_stat = conn.execute("""
+        row_stat = conn.execute(
+            """
             SELECT p.*, s.brand, s.material, s.color
             FROM products p
             JOIN stationeries s ON p.product_id = s.product_id
             WHERE p.product_id = ?;
-        """, (product_id,)).fetchone()
+        """,
+            (product_id,),
+        ).fetchone()
         if row_stat:
             return Stationery(
                 product_id=row_stat["product_id"],
@@ -209,12 +214,15 @@ class ProductRepository:
             )
 
         # Thử Collectible
-        row_coll = conn.execute("""
+        row_coll = conn.execute(
+            """
             SELECT p.*, c.origin, c.material, c.dimensions
             FROM products p
             JOIN collectibles c ON p.product_id = c.product_id
             WHERE p.product_id = ?;
-        """, (product_id,)).fetchone()
+        """,
+            (product_id,),
+        ).fetchone()
         if row_coll:
             return Collectible(
                 product_id=row_coll["product_id"],
@@ -239,20 +247,23 @@ class ProductRepository:
         conn = self.session.get_connection()
         conn.execute(
             "UPDATE products SET stock_on_hand = ?, stock_reserved = ? WHERE product_id = ?;",
-            (product.stock_on_hand, product.stock_reserved, product.product_id)
+            (product.stock_on_hand, product.stock_reserved, product.product_id),
         )
 
     def search_books_sql(
         self,
         query: str,
-        category_id: Optional[Any] = None,
-        binding_type: Optional[str] = None,
-        limit: int = 20
-    ) -> List[Dict[str, Any]]:
+        category_id: Any | None = None,
+        binding_type: str | None = None,
+        limit: int = 20,
+    ) -> list[dict[str, Any]]:
         conn = self.session.get_connection()
         param = f"%{query}%"
-        conditions = ["p.is_active = 1", "(p.name LIKE ? OR a.author_name LIKE ? OR b.isbn13 LIKE ?)"]
-        params: List[Any] = [param, param, param]
+        conditions = [
+            "p.is_active = 1",
+            "(p.name LIKE ? OR a.author_name LIKE ? OR b.isbn13 LIKE ?)",
+        ]
+        params: list[Any] = [param, param, param]
 
         if category_id:
             conditions.append("p.category_id = ?")
@@ -284,7 +295,7 @@ class ProductRepository:
         rows = conn.execute(sql, tuple(params)).fetchall()
         return [dict(r) for r in rows]
 
-    def get_all_embeddings(self) -> List[Dict[str, Any]]:
+    def get_all_embeddings(self) -> list[dict[str, Any]]:
         conn = self.session.get_connection()
         query = """
         SELECT e.product_id, e.product_id as book_id, e.vector_json, e.model_name,
@@ -302,7 +313,7 @@ class ProductRepository:
         rows = conn.execute(query).fetchall()
         return [dict(r) for r in rows]
 
-    def get_all_categories(self) -> List[Dict[str, Any]]:
+    def get_all_categories(self) -> list[dict[str, Any]]:
         conn = self.session.get_connection()
         rows = conn.execute("""
             SELECT c.*, COUNT(p.product_id) as product_count
@@ -313,7 +324,7 @@ class ProductRepository:
         """).fetchall()
         return [dict(r) for r in rows]
 
-    def get_category_by_id(self, category_id: int) -> Optional[Category]:
+    def get_category_by_id(self, category_id: int) -> Category | None:
         conn = self.session.get_connection()
         row = conn.execute(
             "SELECT category_id, category_name, description, slug, created_at FROM categories WHERE category_id = ?;",
@@ -343,14 +354,14 @@ class ProductRepository:
             )
         return cat
 
-    def get_all_authors(self) -> List[Dict[str, Any]]:
+    def get_all_authors(self) -> list[dict[str, Any]]:
         conn = self.session.get_connection()
         rows = conn.execute(
             "SELECT author_id, author_name, nationality FROM authors ORDER BY author_id ASC;"
         ).fetchall()
         return [dict(r) for r in rows]
 
-    def get_all_publishers(self) -> List[Dict[str, Any]]:
+    def get_all_publishers(self) -> list[dict[str, Any]]:
         conn = self.session.get_connection()
         rows = conn.execute(
             "SELECT publisher_id, publisher_name FROM publishers ORDER BY publisher_id ASC;"
@@ -398,7 +409,7 @@ class ProductRepository:
         book._product_id = new_id
         return book
 
-    def get_inventory_status(self) -> List[Dict[str, Any]]:
+    def get_inventory_status(self) -> list[dict[str, Any]]:
         conn = self.session.get_connection()
         query = """
         SELECT p.product_id, p.sku, p.name, p.unit_price, p.weight_gram,
@@ -414,7 +425,7 @@ class ProductRepository:
         rows = conn.execute(query).fetchall()
         return [dict(r) for r in rows]
 
-    def delete_product(self, product_id: int) -> Dict[str, Any]:
+    def delete_product(self, product_id: int) -> dict[str, Any]:
         """
         Xóa sản phẩm khỏi hệ thống:
         - Nếu chưa có lịch sử đơn hàng / giữ chỗ: xóa vĩnh viễn (cascade books, book_embeddings).

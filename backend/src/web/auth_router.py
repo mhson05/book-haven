@@ -2,41 +2,55 @@
 Thin Web Layer: Auth Router
 Điều phối HTTP Requests cho Xác thực tài khoản, Đăng ký và Hồ sơ người dùng.
 """
-from typing import Dict, Any
+
 from datetime import datetime
+from typing import Annotated, Any
+
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from ..application.services.auth_service import AuthService
+from ..domain.entities.order import Order
+from ..domain.entities.user import User
+from ..domain.exceptions import DomainException
 from ..presentation.controller.AuthController import AuthController
 from ..presentation.dependencies import get_auth_service, get_current_user
-from ..application.services.auth_service import AuthService
-from ..domain.entities.user import User
-from ..domain.entities.order import Order
-from ..domain.exceptions import DomainException
 from .schemas import LoginWebRequest, RegisterWebRequest
 from .serializers import serialize_token, serialize_user_profile
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-def _serialize_order_summary(order: Order) -> Dict[str, Any]:
+def _serialize_order_summary(order: Order) -> dict[str, Any]:
     created_at_val = order.created_at
     if isinstance(created_at_val, datetime):
         created_at_val = created_at_val.strftime("%Y-%m-%d %H:%M:%S")
 
     items_list = []
     for it in order.items:
-        title = getattr(it, "product_name_snapshot", "") or getattr(it, "title_snapshot", "")
-        binding = getattr(it, "product_kind_snapshot", "") or getattr(it, "binding_type_snapshot", "")
-        subtotal = it.calculate_subtotal() if hasattr(it, "calculate_subtotal") else it.unit_price_at_purchase * it.quantity
-        items_list.append({
-            "title": title,
-            "binding_type": binding,
-            "quantity": it.quantity,
-            "unit_price": it.unit_price_at_purchase,
-            "subtotal": subtotal,
-        })
+        title = getattr(it, "product_name_snapshot", "") or getattr(
+            it, "title_snapshot", ""
+        )
+        binding = getattr(it, "product_kind_snapshot", "") or getattr(
+            it, "binding_type_snapshot", ""
+        )
+        subtotal = (
+            it.calculate_subtotal()
+            if hasattr(it, "calculate_subtotal")
+            else it.unit_price_at_purchase * it.quantity
+        )
+        items_list.append(
+            {
+                "title": title,
+                "binding_type": binding,
+                "quantity": it.quantity,
+                "unit_price": it.unit_price_at_purchase,
+                "subtotal": subtotal,
+            }
+        )
 
-    carrier_val = getattr(order.carrier, "value", str(order.carrier)) if order.carrier else None
+    carrier_val = (
+        getattr(order.carrier, "value", str(order.carrier)) if order.carrier else None
+    )
     status_val = getattr(order.status, "value", str(order.status))
 
     return {
@@ -56,7 +70,7 @@ def _serialize_order_summary(order: Order) -> Dict[str, Any]:
 @router.post("/login")
 def login(
     request: LoginWebRequest,
-    auth_service: AuthService = Depends(get_auth_service),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ):
     controller = AuthController(auth_service)
     try:
@@ -69,7 +83,7 @@ def login(
 @router.post("/register")
 def register(
     request: RegisterWebRequest,
-    auth_service: AuthService = Depends(get_auth_service),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ):
     controller = AuthController(auth_service)
     try:
@@ -88,8 +102,8 @@ def register(
 
 @router.get("/me")
 def get_current_user_profile(
-    current_user: User = Depends(get_current_user),
-    auth_service: AuthService = Depends(get_auth_service),
+    current_user: Annotated[User, Depends(get_current_user)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ):
     controller = AuthController(auth_service)
     user = controller.get_profile(str(current_user.user_id))
@@ -98,8 +112,8 @@ def get_current_user_profile(
 
 @router.get("/orders")
 def get_user_orders(
-    current_user: User = Depends(get_current_user),
-    auth_service: AuthService = Depends(get_auth_service),
+    current_user: Annotated[User, Depends(get_current_user)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ):
     controller = AuthController(auth_service)
     orders = controller.get_user_orders(str(current_user.user_id))

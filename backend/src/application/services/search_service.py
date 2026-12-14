@@ -6,9 +6,12 @@ Tuân thủ chuẩn UML: Trả về Runtime Class SearchResult, không dùng DTO
 """
 
 import json
+import logging
 import os
 import unicodedata
-from typing import Any, Dict, Optional
+from typing import Any
+
+logger = logging.getLogger(__name__)
 
 from ...infrastructure.adapters.image_hasher import ImageHasher
 from ...infrastructure.adapters.sentence_transformer_adapter import (
@@ -110,19 +113,19 @@ class SearchService:
     def __init__(
         self,
         product_repo: ProductRepository,
-        transformer_adapter: Optional[SentenceTransformerAdapter] = None,
-        image_hasher: Optional[ImageHasher] = None,
+        transformer_adapter: SentenceTransformerAdapter | None = None,
+        image_hasher: ImageHasher | None = None,
     ):
         self.product_repo = product_repo
         self.transformer = transformer_adapter or SentenceTransformerAdapter()
         self.hasher = image_hasher or ImageHasher()
-        self._cover_hashes_cache: Dict[str, str] = {}
+        self._cover_hashes_cache: dict[str, str] = {}
 
     def search_keyword(
         self,
         keyword: str,
-        category_id: Optional[str] = None,
-        binding_type: Optional[str] = None,
+        category_id: str | None = None,
+        binding_type: str | None = None,
         limit: int = 20,
     ) -> SearchResult:
         """Tìm kiếm từ khóa chuẩn xác qua SQL LIKE kết hợp lọc danh mục và quy cách bìa."""
@@ -131,7 +134,7 @@ class SearchService:
         )
 
         # Nhóm theo book_id để lấy min/max price và tổng tồn kho
-        books_map: Dict[str, Dict[str, Any]] = {}
+        books_map: dict[str, dict[str, Any]] = {}
         for row in raw_items:
             bid = row["book_id"]
             if bid not in books_map:
@@ -208,7 +211,8 @@ class SearchService:
             desc = item.get("description", "")
             try:
                 doc_vec = json.loads(vec_json)
-            except Exception:
+            except (json.JSONDecodeError, TypeError) as err:
+                logger.debug("Skip invalid vector json for book %s: %s", book_id, err)
                 continue
 
             cos_sim = sum(q * d for q, d in zip(query_vec, doc_vec))
@@ -309,7 +313,7 @@ class SearchService:
         return SearchResult(results=results, search_mode="semantic_ai")
 
     def search_by_image(
-        self, image_bytes: bytes, base_static_path: Optional[str] = None
+        self, image_bytes: bytes, base_static_path: str | None = None
     ) -> SearchResult:
         """
         Tìm kiếm bằng hình ảnh bìa (Perceptual Image Hash - dHash).
@@ -332,8 +336,7 @@ class SearchService:
 
             full_path = None
             clean_cover_path = cover_path.lstrip("/")
-            if clean_cover_path.startswith("static/"):
-                clean_cover_path = clean_cover_path[len("static/") :]
+            clean_cover_path = clean_cover_path.removeprefix("static/")
 
             if base_static_path:
                 candidate = os.path.join(base_static_path, clean_cover_path)
@@ -351,8 +354,8 @@ class SearchService:
                         h = self.hasher.compute_dhash(f.read())
                         self._cover_hashes_cache[bid] = h
                         known_hashes[bid] = h
-                except Exception:
-                    pass
+                except (OSError, ValueError) as err:
+                    logger.debug("Skip cover hash for book %s: %s", bid, err)
 
         best_id, confidence = self.hasher.match_cover(
             image_bytes, known_hashes, max_distance_threshold=24

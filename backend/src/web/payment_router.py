@@ -2,14 +2,16 @@
 Thin Web Layer: Payment & Orders Router
 Điều phối HTTP Requests cho Xác nhận thanh toán VietQR, Webhook và Cập nhật trạng thái đơn.
 """
-from typing import Dict, Any
+
+from typing import Annotated, Any
+
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from ..presentation.controller.PaymentController import PaymentController
-from ..presentation.dependencies import get_payment_service, get_inventory_service
-from ..application.services.payment_service import PaymentService
 from ..application.services.inventory_service import InventoryService
+from ..application.services.payment_service import PaymentService
 from ..domain.exceptions import EntityNotFoundException, InvalidOrderStateException
+from ..presentation.controller.PaymentController import PaymentController
+from ..presentation.dependencies import get_inventory_service, get_payment_service
 from .schemas import ConfirmPaymentWebRequest
 from .serializers import serialize_order
 
@@ -19,7 +21,7 @@ router = APIRouter(tags=["Payments & Orders"])
 @router.post("/payments/confirm")
 def confirm_payment(
     request: ConfirmPaymentWebRequest,
-    payment_service: PaymentService = Depends(get_payment_service),
+    payment_service: Annotated[PaymentService, Depends(get_payment_service)],
 ):
     controller = PaymentController(payment_service)
     try:
@@ -36,8 +38,8 @@ def confirm_payment(
 
 @router.post("/payments/webhook")
 def receive_bank_webhook(
-    payload: Dict[str, Any],
-    payment_service: PaymentService = Depends(get_payment_service),
+    payload: dict[str, Any],
+    payment_service: Annotated[PaymentService, Depends(get_payment_service)],
 ):
     controller = PaymentController(payment_service)
     result = controller.receive_bank_webhook(payload)
@@ -49,8 +51,8 @@ def receive_bank_webhook(
 @router.get("/orders/{order_id}/status")
 def get_order_payment_status(
     order_id: str,
-    payment_service: PaymentService = Depends(get_payment_service),
-    inventory_service: InventoryService = Depends(get_inventory_service),
+    payment_service: Annotated[PaymentService, Depends(get_payment_service)],
+    inventory_service: Annotated[InventoryService, Depends(get_inventory_service)],
 ):
     controller = PaymentController(payment_service, inventory_service)
     try:
@@ -62,8 +64,8 @@ def get_order_payment_status(
 @router.post("/orders/{order_id}/delivered")
 def mark_order_delivered(
     order_id: str,
-    payment_service: PaymentService = Depends(get_payment_service),
-    inventory_service: InventoryService = Depends(get_inventory_service),
+    payment_service: Annotated[PaymentService, Depends(get_payment_service)],
+    inventory_service: Annotated[InventoryService, Depends(get_inventory_service)],
 ):
     controller = PaymentController(payment_service, inventory_service)
     try:

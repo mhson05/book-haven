@@ -3,7 +3,9 @@ Thin Web Layer: Request Schemas (Pydantic)
 Xác thực và phân giải cấu trúc dữ liệu JSON từ HTTP Request của Client.
 Tách biệt hoàn toàn với tầng Domain và Controller thuần OOP.
 """
-from typing import Any, Optional
+
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -17,8 +19,8 @@ class RegisterWebRequest(BaseModel):
     password: str
     email: str
     full_name: str
-    phone: Optional[str] = None
-    shipping_address: Optional[str] = None
+    phone: str | None = None
+    shipping_address: str | None = None
 
 
 class AddToCartWebRequest(BaseModel):
@@ -37,7 +39,7 @@ class CheckoutWebRequest(BaseModel):
     shipping_address: str
     payment_method: str = "VIETQR"
     carrier: str = "GHN_STANDARD"
-    voucher_code: Optional[str] = None
+    voucher_code: str | None = None
 
 
 class SemanticSearchWebRequest(BaseModel):
@@ -47,7 +49,7 @@ class SemanticSearchWebRequest(BaseModel):
 
 class ConfirmPaymentWebRequest(BaseModel):
     order_id: str
-    transaction_code: Optional[str] = None
+    transaction_code: str | None = None
 
 
 class RestockWebRequest(BaseModel):
@@ -65,8 +67,8 @@ class CreateProductWebRequest(BaseModel):
     isbn13: str = Field(min_length=10)
     publish_year: int = Field(default=2026)
     binding_type: str = "PAPERBACK"
-    author_id: Optional[int] = None
-    publisher_id: Optional[int] = None
+    author_id: int | None = None
+    publisher_id: int | None = None
     description: str = ""
     cover_image: str = ""
 

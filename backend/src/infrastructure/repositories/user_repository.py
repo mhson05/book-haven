@@ -4,18 +4,18 @@ Quản lý lưu trữ Người dùng (users), Khách hàng (customers) và Nhân
 Khớp 100% với Hình 4.3, 4.4 và CSDL 17 bảng (Table-per-subclass).
 KHÔNG dùng Enum - role là chuỗi ('CUSTOMER', 'STAFF', 'ADMIN', 'MANAGER').
 """
-from typing import Optional, Union
-from src.infrastructure.database import DatabaseSession
-from src.domain.entities.user import User
+
 from src.domain.entities.customer import Customer
 from src.domain.entities.staff import Staff
+from src.domain.entities.user import User
+from src.infrastructure.database import DatabaseSession
 
 
 class UserRepository:
     def __init__(self, session: DatabaseSession):
         self.session = session
 
-    def get_by_username(self, username: str) -> Optional[Union[Customer, Staff, User]]:
+    def get_by_username(self, username: str) -> Customer | Staff | User | None:
         conn = self.session.get_connection()
         query = """
         SELECT u.*, c.shipping_address, c.loyalty_points, s.staff_role, s.department
@@ -27,7 +27,7 @@ class UserRepository:
         row = conn.execute(query, (username,)).fetchone()
         return self._to_entity(row) if row else None
 
-    def get_by_email(self, email: str) -> Optional[Union[Customer, Staff, User]]:
+    def get_by_email(self, email: str) -> Customer | Staff | User | None:
         conn = self.session.get_connection()
         query = """
         SELECT u.*, c.shipping_address, c.loyalty_points, s.staff_role, s.department
@@ -39,7 +39,7 @@ class UserRepository:
         row = conn.execute(query, (email,)).fetchone()
         return self._to_entity(row) if row else None
 
-    def get_by_id(self, user_id: int) -> Optional[Union[Customer, Staff, User]]:
+    def get_by_id(self, user_id: int) -> Customer | Staff | User | None:
         conn = self.session.get_connection()
         query = """
         SELECT u.*, c.shipping_address, c.loyalty_points, s.staff_role, s.department
@@ -57,17 +57,29 @@ class UserRepository:
         if manage_tx:
             self.session.begin_transaction()
         try:
-            cur = conn.execute("""
+            cur = conn.execute(
+                """
                 INSERT INTO users (username, password_hash, email, full_name, phone, role)
                 VALUES (?, ?, ?, ?, ?, 'CUSTOMER');
-            """, (customer.username, customer.password_hash, customer.email, customer.full_name, customer.phone))
+            """,
+                (
+                    customer.username,
+                    customer.password_hash,
+                    customer.email,
+                    customer.full_name,
+                    customer.phone,
+                ),
+            )
             assigned_id = cur.lastrowid
             customer._user_id = assigned_id
 
-            conn.execute("""
+            conn.execute(
+                """
                 INSERT INTO customers (user_id, shipping_address, loyalty_points)
                 VALUES (?, ?, ?);
-            """, (assigned_id, customer.shipping_address, customer.loyalty_points))
+            """,
+                (assigned_id, customer.shipping_address, customer.loyalty_points),
+            )
             if manage_tx:
                 self.session.commit()
             return customer
@@ -83,7 +95,7 @@ class UserRepository:
             (int(loyalty_points), int(user_id)),
         )
 
-    def _to_entity(self, row) -> Union[Customer, Staff, User]:
+    def _to_entity(self, row) -> Customer | Staff | User:
         role = row["role"]
         if role == "CUSTOMER":
             return Customer(

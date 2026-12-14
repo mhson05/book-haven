@@ -6,25 +6,25 @@ KHÔNG dùng Enum - sử dụng chuỗi nguyên bản (raw string).
 """
 
 from abc import ABC, abstractmethod
-from datetime import datetime
-from typing import Any, Dict, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 
 class Product(ABC):
     def __init__(
         self,
-        product_id: Optional[int] = None,
+        product_id: int | None = None,
         sku: str = "",
         name: str = "",
         unit_price: int = 0,
         weight_gram: int = 0,
         stock_on_hand: int = 0,
         stock_reserved: int = 0,
-        category_id: Optional[int] = None,
+        category_id: int | None = None,
         description: str = "",
         cover_image: str = "",
         is_active: bool = True,
-        created_at: Optional[datetime] = None,
+        created_at: datetime | None = None,
     ):
         self._product_id = product_id
         self._sku = sku
@@ -37,11 +37,11 @@ class Product(ABC):
         self._description = description
         self._cover_image = cover_image
         self._is_active = is_active
-        self._created_at = created_at or datetime.utcnow()
+        self._created_at = created_at or datetime.now(UTC).replace(tzinfo=None)
 
     # Getters / Properties
     @property
-    def product_id(self) -> Optional[int]:
+    def product_id(self) -> int | None:
         return self._product_id
 
     @property
@@ -69,7 +69,7 @@ class Product(ABC):
         return self._stock_reserved
 
     @property
-    def category_id(self) -> Optional[int]:
+    def category_id(self) -> int | None:
         return self._category_id
 
     @property
@@ -128,14 +128,11 @@ class Product(ABC):
     @abstractmethod
     def is_searchable(self) -> bool:
         """Đánh giá điều kiện sản phẩm được xuất hiện trên thanh tìm kiếm."""
-        pass
 
     @abstractmethod
-    def get_specifications(self) -> Dict[str, Any]:
+    def get_specifications(self) -> dict[str, Any]:
         """Trả về thông số đặc thù của từng loại sản phẩm."""
-        pass
 
     @abstractmethod
     def build_search_document(self) -> str:
         """Xây dựng chuỗi văn bản phục vụ trích xuất vector embedding và tìm kiếm toàn văn."""
-        pass

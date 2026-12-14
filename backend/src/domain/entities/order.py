@@ -4,15 +4,15 @@ Domain Entity: Order
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - status, payment_method, carrier là chuỗi (string).
 """
 
-from datetime import datetime
-from typing import List, Optional
+from datetime import UTC, datetime
+from typing import ClassVar
 
 from src.domain.entities.order_item import OrderItem
 
 
 class Order:
     # Các trạng thái đơn hàng hợp lệ theo chuẩn chuỗi
-    VALID_STATUSES = {
+    VALID_STATUSES: ClassVar[set[str]] = {
         "AWAITING_PAYMENT",
         "PENDING_PAYMENT",
         "PAID",
@@ -24,7 +24,7 @@ class Order:
     }
 
     # Bảng chuyển trạng thái hợp lệ (Finite State Machine - Chương 2)
-    TRANSITIONS = {
+    TRANSITIONS: ClassVar[dict[str, set[str]]] = {
         "AWAITING_PAYMENT": {"PAID", "CANCELLED"},
         "PENDING_PAYMENT": {"PAID", "CANCELLED"},
         "PENDING_CASH": {"PACKED", "CANCELLED"},
@@ -37,22 +37,22 @@ class Order:
 
     def __init__(
         self,
-        order_id: Optional[int] = None,
+        order_id: int | None = None,
         customer_id: int = 0,
         receiver_name: str = "",
         receiver_phone: str = "",
         shipping_address: str = "",
         payment_method: str = "VIETQR",
         carrier: str = "GHN",
-        tracking_code: Optional[str] = None,
+        tracking_code: str | None = None,
         total_amount: int = 0,
         shipping_fee: int = 0,
         discount_amount: int = 0,
         final_amount: int = 0,
         status: str = "AWAITING_PAYMENT",
-        items: Optional[List[OrderItem]] = None,
-        created_at: Optional[datetime] = None,
-        updated_at: Optional[datetime] = None,
+        items: list[OrderItem] | None = None,
+        created_at: datetime | None = None,
+        updated_at: datetime | None = None,
     ):
         self._order_id = order_id
         self._customer_id = customer_id
@@ -69,11 +69,11 @@ class Order:
         self._status = status
         self._items = items or []
         self._payment = None
-        self._created_at = created_at or datetime.utcnow()
-        self._updated_at = updated_at or datetime.utcnow()
+        self._created_at = created_at or datetime.now(UTC).replace(tzinfo=None)
+        self._updated_at = updated_at or datetime.now(UTC).replace(tzinfo=None)
 
     @property
-    def order_id(self) -> Optional[int]:
+    def order_id(self) -> int | None:
         return self._order_id
 
     @property
@@ -101,7 +101,7 @@ class Order:
         return self._carrier
 
     @property
-    def tracking_code(self) -> Optional[str]:
+    def tracking_code(self) -> str | None:
         return self._tracking_code
 
     @property
@@ -125,7 +125,7 @@ class Order:
         return self._status
 
     @property
-    def items(self) -> List[OrderItem]:
+    def items(self) -> list[OrderItem]:
         return self._items
 
     @property
@@ -168,7 +168,7 @@ class Order:
                 f"Không thể chuyển trạng thái đơn hàng từ {self._status} sang {new_status}"
             )
         self._status = new_status
-        self._updated_at = datetime.utcnow()
+        self._updated_at = datetime.now(UTC).replace(tzinfo=None)
 
     def can_cancel(self) -> bool:
         """Đơn hàng chỉ được phép hủy khi chưa bàn giao sang khâu đóng gói hoặc vận chuyển."""

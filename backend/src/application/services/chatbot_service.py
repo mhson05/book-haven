@@ -5,7 +5,7 @@ Tuân thủ nghiêm ngặt Quy tắc Grounding BR08 và kịch bản tư vấn s
 Tuân thủ chuẩn UML: Trả về Runtime Class ChatbotResult, không dùng DTO.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from ...infrastructure.adapters.cloudflare_llm import CloudflareLLMAdapter
 from ...infrastructure.repositories.product_repository import ProductRepository
@@ -58,7 +58,7 @@ class ChatbotService:
         self,
         product_repo: ProductRepository,
         search_service: SearchService,
-        llm_adapter: Optional[CloudflareLLMAdapter] = None,
+        llm_adapter: CloudflareLLMAdapter | None = None,
     ):
         self.product_repo = product_repo
         self.search_service = search_service
@@ -212,8 +212,8 @@ class ChatbotService:
             clean_msg, limit=3, min_threshold=0.35
         )
 
-        suggested_books: List[Dict[str, Any]] = []
-        context_lines: List[str] = []
+        suggested_books: list[dict[str, Any]] = []
+        context_lines: list[str] = []
 
         clean_lower = clean_msg.lower()
         query_words = [
@@ -243,15 +243,9 @@ class ChatbotService:
                 if isinstance(item, dict)
                 else getattr(item, "similarity_score", 0.0)
             )
-            book_id = (
-                item.get("book_id")
-                if isinstance(item, dict)
-                else getattr(item, "book_id")
-            )
+            book_id = item.get("book_id") if isinstance(item, dict) else item.book_id
             cover_image = (
-                item.get("cover_image")
-                if isinstance(item, dict)
-                else getattr(item, "cover_image")
+                item.get("cover_image") if isinstance(item, dict) else item.cover_image
             )
 
             item_text = f"{title} {author} {desc}".lower()
@@ -263,7 +257,7 @@ class ChatbotService:
                 first_id = (
                     first_item.get("book_id")
                     if isinstance(first_item, dict)
-                    else getattr(first_item, "book_id")
+                    else first_item.book_id
                 )
                 if first_id == book_id and sim_score >= 0.35:
                     is_relevant = True

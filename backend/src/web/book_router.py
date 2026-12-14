@@ -2,11 +2,13 @@
 Thin Web Layer: Book Catalog Router
 Điều phối HTTP Requests cho Duyệt danh mục sách, Chi tiết sản phẩm và Thể loại.
 """
-from typing import Optional
+
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from ..presentation.controller.ProductCatalogController import ProductCatalogController
 from ..application.services.catalog_service import CatalogService
+from ..presentation.controller.ProductCatalogController import ProductCatalogController
 from ..presentation.dependencies import get_catalog_service
 
 router = APIRouter(tags=["Books & Categories"])
@@ -14,14 +16,16 @@ router = APIRouter(tags=["Books & Categories"])
 
 @router.get("/books")
 def list_books(
-    category_id: Optional[str] = Query(None, description="Lọc theo mã thể loại"),
-    min_price: Optional[int] = Query(None, description="Giá thấp nhất"),
-    max_price: Optional[int] = Query(None, description="Giá cao nhất"),
-    max_weight: Optional[int] = Query(None, description="Trọng lượng tối đa (gram)"),
-    sort: Optional[str] = Query(None, description="Sắp xếp: default | price_asc | price_desc | title_asc"),
+    catalog_service: Annotated[CatalogService, Depends(get_catalog_service)],
+    category_id: str | None = Query(None, description="Lọc theo mã thể loại"),
+    min_price: int | None = Query(None, description="Giá thấp nhất"),
+    max_price: int | None = Query(None, description="Giá cao nhất"),
+    max_weight: int | None = Query(None, description="Trọng lượng tối đa (gram)"),
+    sort: str | None = Query(
+        None, description="Sắp xếp: default | price_asc | price_desc | title_asc"
+    ),
     limit: int = Query(500, ge=1, le=1000),
     offset: int = Query(0, ge=0),
-    catalog_service: CatalogService = Depends(get_catalog_service),
 ):
     controller = ProductCatalogController(catalog_service)
     books = controller.list_books(
@@ -45,7 +49,7 @@ def list_books(
 @router.get("/books/{book_id}")
 def get_book_detail(
     book_id: str,
-    catalog_service: CatalogService = Depends(get_catalog_service),
+    catalog_service: Annotated[CatalogService, Depends(get_catalog_service)],
 ):
     controller = ProductCatalogController(catalog_service)
     detail = controller.get_book_detail(book_id)
@@ -58,7 +62,9 @@ def get_book_detail(
 
 
 @router.get("/categories")
-def list_categories(catalog_service: CatalogService = Depends(get_catalog_service)):
+def list_categories(
+    catalog_service: Annotated[CatalogService, Depends(get_catalog_service)],
+):
     controller = ProductCatalogController(catalog_service)
     categories = controller.list_categories()
     return {"total": len(categories), "categories": categories}

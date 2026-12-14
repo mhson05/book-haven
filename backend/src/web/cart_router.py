@@ -2,14 +2,16 @@
 Thin Web Layer: Cart Router
 Điều phối HTTP Requests cho Giỏ hàng thông qua CartController và Serializer.
 """
-from typing import Optional
+
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 
-from ..presentation.controller.CartController import CartController
-from ..presentation.dependencies import get_cart_service, get_current_user_optional
 from ..application.services.cart_service import CartService
 from ..domain.entities.user import User
-from ..domain.exceptions import OutOfStockException, EntityNotFoundException
+from ..domain.exceptions import EntityNotFoundException, OutOfStockException
+from ..presentation.controller.CartController import CartController
+from ..presentation.dependencies import get_cart_service, get_current_user_optional
 from .schemas import AddToCartWebRequest, UpdateCartItemWebRequest
 from .serializers import serialize_cart
 
@@ -17,13 +19,13 @@ router = APIRouter(prefix="/cart", tags=["Shopping Cart"])
 
 
 def resolve_customer_id(
-    current_user: Optional[User] = Depends(get_current_user_optional),
-    x_customer_id: Optional[str] = Header(None),
+    current_user: Annotated[User | None, Depends(get_current_user_optional)],
+    x_customer_id: str | None = Header(None),
 ) -> int:
     if current_user:
         try:
             return int(current_user.user_id)
-        except Exception:
+        except (ValueError, TypeError):
             return 2
     if x_customer_id and x_customer_id.strip():
         try:
@@ -35,8 +37,8 @@ def resolve_customer_id(
 
 @router.get("")
 def get_cart(
-    customer_id: int = Depends(resolve_customer_id),
-    cart_service: CartService = Depends(get_cart_service),
+    customer_id: Annotated[int, Depends(resolve_customer_id)],
+    cart_service: Annotated[CartService, Depends(get_cart_service)],
 ):
     controller = CartController(cart_service)
     cart = controller.get_cart(customer_id)
@@ -46,14 +48,14 @@ def get_cart(
 @router.post("/items")
 def add_to_cart(
     request: AddToCartWebRequest,
-    customer_id: int = Depends(resolve_customer_id),
-    cart_service: CartService = Depends(get_cart_service),
+    customer_id: Annotated[int, Depends(resolve_customer_id)],
+    cart_service: Annotated[CartService, Depends(get_cart_service)],
 ):
     controller = CartController(cart_service)
     try:
         try:
             eid = int(request.edition_id)
-        except Exception:
+        except (ValueError, TypeError):
             eid = 1
         cart = controller.add_to_cart(
             customer_id=customer_id, product_id=eid, quantity=request.quantity
@@ -69,8 +71,8 @@ def add_to_cart(
 def update_item_quantity(
     edition_id: str,
     request: UpdateCartItemWebRequest,
-    customer_id: int = Depends(resolve_customer_id),
-    cart_service: CartService = Depends(get_cart_service),
+    customer_id: Annotated[int, Depends(resolve_customer_id)],
+    cart_service: Annotated[CartService, Depends(get_cart_service)],
 ):
     controller = CartController(cart_service)
     try:
@@ -88,13 +90,13 @@ def update_item_quantity(
 @router.delete("/items/{edition_id}")
 def remove_item(
     edition_id: str,
-    customer_id: int = Depends(resolve_customer_id),
-    cart_service: CartService = Depends(get_cart_service),
+    customer_id: Annotated[int, Depends(resolve_customer_id)],
+    cart_service: Annotated[CartService, Depends(get_cart_service)],
 ):
     controller = CartController(cart_service)
     try:
         eid = int(edition_id)
-    except Exception:
+    except (ValueError, TypeError):
         eid = 1
     cart = controller.remove_item(customer_id=customer_id, product_id=eid)
     return serialize_cart(cart)
@@ -102,8 +104,8 @@ def remove_item(
 
 @router.delete("")
 def clear_cart(
-    customer_id: int = Depends(resolve_customer_id),
-    cart_service: CartService = Depends(get_cart_service),
+    customer_id: Annotated[int, Depends(resolve_customer_id)],
+    cart_service: Annotated[CartService, Depends(get_cart_service)],
 ):
     controller = CartController(cart_service)
     cart = controller.clear_cart(customer_id)

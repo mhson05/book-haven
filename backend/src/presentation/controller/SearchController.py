@@ -3,9 +3,9 @@ Presentation Tier: SearchController
 Bộ điều khiển tìm kiếm đa phương thức (SQL, Semantic AI, dHash) (Pure OOP).
 Sinh mã từ Visual Paradigm: Không phụ thuộc Framework Web (FastAPI), không dùng DTO.
 """
-from typing import Optional
-from ...application.services.search_service import SearchService
+
 from ...application.services.search_result import SearchResult
+from ...application.services.search_service import SearchService
 
 
 class SearchController:
@@ -17,8 +17,8 @@ class SearchController:
     def search_keyword(
         self,
         keyword: str,
-        category_id: Optional[str] = None,
-        binding_type: Optional[str] = None,
+        category_id: str | None = None,
+        binding_type: str | None = None,
         limit: int = 20,
     ) -> SearchResult:
         return self.search_service.search_keyword(
@@ -42,7 +42,7 @@ class SearchController:
     def search_by_image(
         self,
         image_bytes: bytes,
-        base_static_path: Optional[str] = None,
+        base_static_path: str | None = None,
     ) -> SearchResult:
         if not image_bytes:
             raise ValueError("Tệp ảnh trống.")

@@ -3,7 +3,7 @@ Application Service: CatalogService
 Điều phối tra cứu danh mục sản phẩm, sách, thể loại và chi tiết các ấn bản (Pure OOP).
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from ...infrastructure.repositories.product_repository import ProductRepository
 
@@ -16,14 +16,14 @@ class CatalogService:
 
     def list_books(
         self,
-        category_id: Optional[str] = None,
-        min_price: Optional[int] = None,
-        max_price: Optional[int] = None,
-        max_weight: Optional[int] = None,
-        sort: Optional[str] = None,
+        category_id: str | None = None,
+        min_price: int | None = None,
+        max_price: int | None = None,
+        max_weight: int | None = None,
+        sort: str | None = None,
         limit: int = 500,
         offset: int = 0,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         return self.product_repo.get_all_books(
             category_id=category_id,
             min_price=min_price,
@@ -36,10 +36,10 @@ class CatalogService:
 
     def count_books(
         self,
-        category_id: Optional[str] = None,
-        min_price: Optional[int] = None,
-        max_price: Optional[int] = None,
-        max_weight: Optional[int] = None,
+        category_id: str | None = None,
+        min_price: int | None = None,
+        max_price: int | None = None,
+        max_weight: int | None = None,
     ) -> int:
         return self.product_repo.count_books(
             category_id=category_id,
@@ -48,14 +48,14 @@ class CatalogService:
             max_weight=max_weight,
         )
 
-    def get_book_detail(self, book_id: str) -> Dict[str, Any]:
+    def get_book_detail(self, book_id: str) -> dict[str, Any]:
         book = self.product_repo.get_book_by_id(book_id)
         if not book:
             return {}
 
         editions = self.product_repo.get_editions_by_book_id(int(book_id))
         editions_data = []
-        primary_specs: Dict[str, Any] = {}
+        primary_specs: dict[str, Any] = {}
         for ed in editions:
             specs = ed.get_specifications() if hasattr(ed, "get_specifications") else {}
             if not primary_specs:
@@ -82,5 +82,5 @@ class CatalogService:
             "editions": editions_data,
         }
 
-    def list_categories(self) -> List[Dict[str, Any]]:
+    def list_categories(self) -> list[dict[str, Any]]:
         return self.product_repo.get_all_categories()

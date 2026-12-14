@@ -4,18 +4,25 @@ Application Service: CheckoutService
 Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả về trực tiếp Domain Entity Order.
 """
 
-from datetime import datetime, timedelta
-from typing import Any, Dict, Optional
+import logging
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from ...domain.entities.order import Order
 from ...domain.entities.order_item import OrderItem
 from ...domain.entities.stock_reservation import StockReservation
-from ...domain.exceptions import DroneOverweightException, OutOfStockException
+from ...domain.exceptions import (
+    DroneOverweightException,
+    EntityNotFoundException,
+    OutOfStockException,
+)
+
+logger = logging.getLogger(__name__)
 from ...infrastructure.adapters.vietqr_service import VietQRService
 from ...infrastructure.database import DatabaseSession
-from ...infrastructure.repositories.product_repository import ProductRepository
 from ...infrastructure.repositories.cart_repository import CartRepository
 from ...infrastructure.repositories.order_repository import OrderRepository
+from ...infrastructure.repositories.product_repository import ProductRepository
 from ...infrastructure.repositories.user_repository import UserRepository
 
 
@@ -28,7 +35,7 @@ class CheckoutService:
         order_repo: OrderRepository,
         vietqr_service: VietQRService,
         reservation_ttl_minutes: int = 15,
-        user_repo: Optional[UserRepository] = None,
+        user_repo: UserRepository | None = None,
     ):
         self.session = session
         self.product_repo = product_repo
@@ -47,7 +54,7 @@ class CheckoutService:
         shipping_address: str,
         payment_method: str = "VIETQR",
         carrier: str = "GHN_STANDARD",
-        voucher_code: Optional[str] = None,
+        voucher_code: str | None = None,
     ) -> Order:
         """
         Thực thi Quy trình Đặt hàng và Checkout 10 bước bọc trong ranh giới Giao dịch ACID.
@@ -168,7 +175,7 @@ class CheckoutService:
                 oi._order_id = assigned_order_id
 
             # Bước 6: Khóa giữ chỗ tồn kho 15 phút (Stock Reservation - BR03)
-            expires_at = datetime.utcnow() + timedelta(
+            expires_at = datetime.now(UTC).replace(tzinfo=None) + timedelta(
                 minutes=self.reservation_ttl_minutes
             )
             for item in cart.items:
@@ -205,11 +212,11 @@ class CheckoutService:
             # Bước 10: Trả về đối tượng Domain Entity Order
             return order
 
-        except Exception as e:
+        except Exception:
             self.session.rollback()
-            raise e
+            raise
 
-    def get_shipping_options(self, cart_id: Optional[str] = None) -> Dict[str, Any]:
+    def get_shipping_options(self, cart_id: str | None = None) -> dict[str, Any]:
         """Tính toán cước phí và tính khả dụng của Drone theo trọng lượng giỏ hàng."""
         weight_grams = 0
         is_drone_eligible = True
@@ -220,8 +227,8 @@ class CheckoutService:
                 if cart:
                     weight_grams = cart.calculate_total_weight() + 150
                     is_drone_eligible = cart.validate_drone_payload()
-            except Exception:
-                pass
+            except (ValueError, TypeError, EntityNotFoundException) as err:
+                logger.debug("Skip shipping weight lookup: %s", err)
 
         options = [
             {

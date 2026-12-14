@@ -3,8 +3,9 @@ Presentation Tier: CartController
 Bộ điều khiển nghiệp vụ giỏ hàng (Pure OOP).
 Sinh mã từ Visual Paradigm: Không phụ thuộc Framework Web (FastAPI), không dùng DTO.
 """
-from ...domain.entities.cart import Cart
+
 from ...application.services.cart_service import CartService
+from ...domain.entities.cart import Cart
 
 
 class CartController:
@@ -23,7 +24,9 @@ class CartController:
             quantity=int(quantity),
         )
 
-    def update_item_quantity(self, customer_id: int, product_id: int, quantity: int) -> Cart:
+    def update_item_quantity(
+        self, customer_id: int, product_id: int, quantity: int
+    ) -> Cart:
         return self.cart_service.update_quantity(
             customer_id=int(customer_id),
             product_id=int(product_id),

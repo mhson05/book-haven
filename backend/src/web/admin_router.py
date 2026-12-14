@@ -2,21 +2,23 @@
 Thin Web Layer: Admin Router
 Điều phối HTTP Requests cho Quản trị viên và Thủ kho (Nhập kho, Vận đơn, Doanh thu).
 """
-from typing import Optional
+
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from ..application.services.inventory_service import InventoryService
+from ..domain.exceptions import (
+    DroneOverweightException,
+    EntityNotFoundException,
+    InvalidOrderStateException,
+)
 from ..presentation.controller.AdminController import AdminController
 from ..presentation.dependencies import (
     get_inventory_service,
     require_admin,
 )
-from ..application.services.inventory_service import InventoryService
-from ..domain.exceptions import (
-    EntityNotFoundException,
-    InvalidOrderStateException,
-    DroneOverweightException,
-)
-from .schemas import RestockWebRequest, DispatchOrderWebRequest, CreateProductWebRequest
+from .schemas import CreateProductWebRequest, DispatchOrderWebRequest, RestockWebRequest
 from .serializers import serialize_order
 
 router = APIRouter(
@@ -28,7 +30,7 @@ router = APIRouter(
 
 @router.get("/inventory")
 def get_inventory(
-    inventory_service: InventoryService = Depends(get_inventory_service),
+    inventory_service: Annotated[InventoryService, Depends(get_inventory_service)],
 ):
     controller = AdminController(inventory_service)
     return {"inventory": controller.get_inventory()}
@@ -36,7 +38,7 @@ def get_inventory(
 
 @router.get("/catalog-meta")
 def get_catalog_meta(
-    inventory_service: InventoryService = Depends(get_inventory_service),
+    inventory_service: Annotated[InventoryService, Depends(get_inventory_service)],
 ):
     controller = AdminController(inventory_service)
     return controller.get_catalog_meta()
@@ -45,7 +47,7 @@ def get_catalog_meta(
 @router.post("/products", status_code=status.HTTP_201_CREATED)
 def create_product(
     request: CreateProductWebRequest,
-    inventory_service: InventoryService = Depends(get_inventory_service),
+    inventory_service: Annotated[InventoryService, Depends(get_inventory_service)],
 ):
     controller = AdminController(inventory_service)
     try:
@@ -75,14 +77,14 @@ def create_product(
         }
     except EntityNotFoundException as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @router.delete("/products/{product_id}")
 def delete_product(
     product_id: int,
-    inventory_service: InventoryService = Depends(get_inventory_service),
+    inventory_service: Annotated[InventoryService, Depends(get_inventory_service)],
 ):
     controller = AdminController(inventory_service)
     try:
@@ -102,7 +104,7 @@ def delete_product(
 @router.post("/inventory/restock")
 def restock(
     request: RestockWebRequest,
-    inventory_service: InventoryService = Depends(get_inventory_service),
+    inventory_service: Annotated[InventoryService, Depends(get_inventory_service)],
 ):
     controller = AdminController(inventory_service)
     try:
@@ -124,10 +126,10 @@ def restock(
 
 @router.get("/orders")
 def get_orders(
-    status: Optional[str] = Query(None, description="Lọc theo trạng thái đơn hàng"),
+    inventory_service: Annotated[InventoryService, Depends(get_inventory_service)],
+    status: str | None = Query(None, description="Lọc theo trạng thái đơn hàng"),
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    inventory_service: InventoryService = Depends(get_inventory_service),
 ):
     controller = AdminController(inventory_service)
     orders = controller.get_orders(status=status, limit=limit, offset=offset)
@@ -139,7 +141,7 @@ def get_orders(
 def dispatch_order(
     order_id: str,
     request: DispatchOrderWebRequest,
-    inventory_service: InventoryService = Depends(get_inventory_service),
+    inventory_service: Annotated[InventoryService, Depends(get_inventory_service)],
 ):
     controller = AdminController(inventory_service)
     try:
@@ -156,7 +158,7 @@ def dispatch_order(
 @router.post("/orders/{order_id}/delivered")
 def mark_delivered(
     order_id: str,
-    inventory_service: InventoryService = Depends(get_inventory_service),
+    inventory_service: Annotated[InventoryService, Depends(get_inventory_service)],
 ):
     controller = AdminController(inventory_service)
     try:
@@ -170,7 +172,7 @@ def mark_delivered(
 
 @router.get("/reports/revenue")
 def get_revenue_report(
-    inventory_service: InventoryService = Depends(get_inventory_service),
+    inventory_service: Annotated[InventoryService, Depends(get_inventory_service)],
 ):
     controller = AdminController(inventory_service)
     return controller.get_revenue_report()

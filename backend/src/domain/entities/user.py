@@ -4,22 +4,22 @@ Lớp tài khoản người dùng cơ sở.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - role là chuỗi ('CUSTOMER', 'STAFF', 'ADMIN', 'MANAGER').
 """
 
+from datetime import UTC, datetime
+
 import bcrypt
-from typing import Optional
-from datetime import datetime
 
 
 class User:
     def __init__(
         self,
-        user_id: Optional[int] = None,
+        user_id: int | None = None,
         username: str = "",
         password_hash: str = "",
         email: str = "",
         full_name: str = "",
-        phone: Optional[str] = None,
+        phone: str | None = None,
         role: str = "CUSTOMER",
-        created_at: Optional[datetime] = None,
+        created_at: datetime | None = None,
     ):
         self._user_id = user_id
         self._username = username
@@ -28,10 +28,10 @@ class User:
         self._full_name = full_name
         self._phone = phone
         self._role = role
-        self._created_at = created_at or datetime.utcnow()
+        self._created_at = created_at or datetime.now(UTC).replace(tzinfo=None)
 
     @property
-    def user_id(self) -> Optional[int]:
+    def user_id(self) -> int | None:
         return self._user_id
 
     @property
@@ -51,7 +51,7 @@ class User:
         return self._full_name
 
     @property
-    def phone(self) -> Optional[str]:
+    def phone(self) -> str | None:
         return self._phone
 
     @property

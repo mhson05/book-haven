@@ -5,8 +5,8 @@ Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả 
 """
 
 import os
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import bcrypt
 import jwt
@@ -27,8 +27,8 @@ class AuthService:
     def __init__(
         self,
         user_repo: UserRepository,
-        secret_key: Optional[str] = None,
-        order_repo: Optional[OrderRepository] = None,
+        secret_key: str | None = None,
+        order_repo: OrderRepository | None = None,
     ):
         self.user_repo = user_repo
         self.secret_key = secret_key or os.getenv("JWT_SECRET_KEY", DEFAULT_SECRET)
@@ -43,21 +43,21 @@ class AuthService:
             return bcrypt.checkpw(
                 plain_password.encode("utf-8"), hashed_password.encode("utf-8")
             )
-        except Exception:
+        except (ValueError, TypeError):
             return False
 
     def create_access_token(self, user_id: str, username: str, role: str) -> str:
-        expire = datetime.now(timezone.utc) + timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
+        expire = datetime.now(UTC) + timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
         payload = {
             "sub": str(user_id),
             "username": username,
             "role": role,
             "exp": expire,
-            "iat": datetime.now(timezone.utc),
+            "iat": datetime.now(UTC),
         }
         return jwt.encode(payload, self.secret_key, algorithm=ALGORITHM)
 
-    def decode_token(self, token: str) -> Dict[str, Any]:
+    def decode_token(self, token: str) -> dict[str, Any]:
         try:
             payload = jwt.decode(token, self.secret_key, algorithms=[ALGORITHM])
             return payload
@@ -66,7 +66,7 @@ class AuthService:
         except jwt.InvalidTokenError:
             raise DomainException("Token xác thực không hợp lệ.")
 
-    def login(self, username: str, password: str) -> Tuple[str, User]:
+    def login(self, username: str, password: str) -> tuple[str, User]:
         """
         Xác thực đăng nhập và trả về Tuple (access_token, user).
         Khớp hoàn toàn với mô hình phân tích thiết kế của thầy Quế và bạn NhiCT.
@@ -91,9 +91,9 @@ class AuthService:
         email: str,
         password: str,
         full_name: str,
-        phone: Optional[str] = None,
-        shipping_address: Optional[str] = None,
-    ) -> Tuple[str, User]:
+        phone: str | None = None,
+        shipping_address: str | None = None,
+    ) -> tuple[str, User]:
         """
         Đăng ký tài khoản khách hàng mới và trả về Tuple (access_token, user).
         """
@@ -148,7 +148,7 @@ class AuthService:
             raise EntityNotFoundException("User", str(user_id))
         return user
 
-    def get_user_orders(self, user_id: str) -> List[Order]:
+    def get_user_orders(self, user_id: str) -> list[Order]:
         """Lấy lịch sử đơn hàng của người dùng."""
         if self.order_repo is None:
             raise ValueError("Chưa cấu hình OrderRepository cho AuthService.")

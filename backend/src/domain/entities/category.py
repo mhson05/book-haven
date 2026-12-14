@@ -4,28 +4,28 @@ Thể loại & Phân mục sản phẩm trong BookHaven.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum.
 """
 
-from typing import Optional, List, Any
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Any
 
 
 class Category:
     def __init__(
         self,
-        category_id: Optional[int] = None,
+        category_id: int | None = None,
         category_name: str = "",
         description: str = "",
         slug: str = "",
-        created_at: Optional[datetime] = None,
+        created_at: datetime | None = None,
     ):
         self._category_id = category_id
         self._category_name = category_name
         self._description = description
         self._slug = slug
-        self._created_at = created_at or datetime.utcnow()
-        self._products: List[Any] = []
+        self._created_at = created_at or datetime.now(UTC).replace(tzinfo=None)
+        self._products: list[Any] = []
 
     @property
-    def category_id(self) -> Optional[int]:
+    def category_id(self) -> int | None:
         return self._category_id
 
     @property

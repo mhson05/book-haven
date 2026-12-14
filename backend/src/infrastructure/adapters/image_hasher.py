@@ -5,7 +5,6 @@ Chạy offline 100%, phản hồi < 5ms.
 """
 
 import io
-from typing import Dict, Optional, Tuple
 
 from PIL import Image
 
@@ -45,9 +44,9 @@ class ImageHasher:
     def match_cover(
         cls,
         uploaded_bytes: bytes,
-        known_covers: Dict[str, str],  # book_id -> image_hash
+        known_covers: dict[str, str],  # book_id -> image_hash
         max_distance_threshold: int = 24,
-    ) -> Tuple[Optional[str], float]:
+    ) -> tuple[str | None, float]:
         """
         Tìm cuốn sách có ảnh bìa khớp nhất.
         Trả về (book_id, confidence_score_0_to_1).
@@ -57,7 +56,7 @@ class ImageHasher:
 
         try:
             target_hash = cls.compute_dhash(uploaded_bytes)
-        except Exception:
+        except (OSError, ValueError):
             return None, 0.0
 
         best_book_id = None

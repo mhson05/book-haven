@@ -4,13 +4,13 @@ Application Tier Runtime Class: SearchResult
 Khớp 100% với lớp SearchResult của bạn NhiCT và giáo trình thầy Quế.
 """
 
-from typing import List, Dict, Any
+from typing import Any
 
 
 class SearchResult:
     """Lớp runtime chứa danh sách các sản phẩm tìm được và chế độ tìm kiếm."""
 
-    def __init__(self, results: List[Dict[str, Any]], search_mode: str = "keyword"):
+    def __init__(self, results: list[dict[str, Any]], search_mode: str = "keyword"):
         self.results = results
         self.total_found = len(results)
         self.search_mode = search_mode

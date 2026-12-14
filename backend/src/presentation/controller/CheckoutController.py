@@ -3,9 +3,11 @@ Presentation Tier: CheckoutController
 Bộ điều khiển quy trình đặt hàng và giao vận 10 bước (Pure OOP).
 Sinh mã từ Visual Paradigm: Không phụ thuộc Framework Web (FastAPI), không dùng DTO.
 """
-from typing import Optional, Dict, Any
-from ...domain.entities.order import Order
+
+from typing import Any
+
 from ...application.services.checkout_service import CheckoutService
+from ...domain.entities.order import Order
 
 
 class CheckoutController:
@@ -23,7 +25,7 @@ class CheckoutController:
         shipping_address: str,
         payment_method: str = "VIETQR",
         carrier: str = "GHN_STANDARD",
-        voucher_code: Optional[str] = None,
+        voucher_code: str | None = None,
     ) -> Order:
         return self.checkout_service.checkout(
             customer_id=int(customer_id),
@@ -36,5 +38,5 @@ class CheckoutController:
             voucher_code=voucher_code,
         )
 
-    def get_shipping_options(self, cart_id: Optional[str] = None) -> Dict[str, Any]:
+    def get_shipping_options(self, cart_id: str | None = None) -> dict[str, Any]:
         return self.checkout_service.get_shipping_options(cart_id)

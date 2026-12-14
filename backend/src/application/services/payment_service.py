@@ -5,15 +5,15 @@ Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả 
 """
 
 import re
-from datetime import datetime
-from typing import Any, Dict, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 from ...domain.entities.order import Order
 from ...domain.entities.payment import Payment
 from ...domain.exceptions import EntityNotFoundException, InvalidOrderStateException
 from ...infrastructure.database import DatabaseSession
-from ...infrastructure.repositories.product_repository import ProductRepository
 from ...infrastructure.repositories.order_repository import OrderRepository
+from ...infrastructure.repositories.product_repository import ProductRepository
 from ...infrastructure.repositories.user_repository import UserRepository
 from .loyalty_helper import award_loyalty_points_for_order
 
@@ -24,7 +24,7 @@ class PaymentService:
         session: DatabaseSession,
         order_repo: OrderRepository,
         product_repo: ProductRepository,
-        user_repo: Optional[UserRepository] = None,
+        user_repo: UserRepository | None = None,
     ):
         self.session = session
         self.order_repo = order_repo
@@ -32,7 +32,7 @@ class PaymentService:
         self.user_repo = user_repo or UserRepository(session)
 
     def confirm_payment(
-        self, order_id: int, transaction_code: Optional[str] = None
+        self, order_id: int, transaction_code: str | None = None
     ) -> Order:
         """
         Khách hàng xác nhận 'Tôi đã chuyển khoản thành công' hoặc hệ thống nhận tín hiệu thanh toán.
@@ -80,7 +80,7 @@ class PaymentService:
                 amount=order.final_amount,
                 transaction_code=txn_code,
                 status="SUCCESS",
-                paid_at=datetime.utcnow(),
+                paid_at=datetime.now(UTC).replace(tzinfo=None),
             )
             self.order_repo.save_payment_record(payment)
 
@@ -90,11 +90,11 @@ class PaymentService:
             self.session.commit()
             return order
 
-        except Exception as e:
+        except Exception:
             self.session.rollback()
-            raise e
+            raise
 
-    def process_webhook(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+    def process_webhook(self, payload: dict[str, Any]) -> dict[str, Any]:
         """
         Xử lý Webhook tự động nhận thông báo tiền về từ ngân hàng MBBank hoặc Cổng VietQR.
         """
@@ -142,7 +142,7 @@ class PaymentService:
             "message": "Thanh toán tự động thành công qua Webhook ngân hàng.",
         }
 
-    def get_order_status(self, order_id: int) -> Dict[str, Any]:
+    def get_order_status(self, order_id: int) -> dict[str, Any]:
         """Truy vấn thông tin trạng thái đơn hàng để polling hoặc hiển thị."""
         order = self.order_repo.get_order_by_id(int(order_id))
         if not order:

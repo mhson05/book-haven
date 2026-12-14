@@ -6,8 +6,8 @@ Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả 
 
 from ...domain.entities.cart import Cart
 from ...domain.exceptions import EntityNotFoundException, OutOfStockException
-from ...infrastructure.repositories.product_repository import ProductRepository
 from ...infrastructure.repositories.cart_repository import CartRepository
+from ...infrastructure.repositories.product_repository import ProductRepository
 
 
 class CartService:

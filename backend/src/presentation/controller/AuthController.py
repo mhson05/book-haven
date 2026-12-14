@@ -3,10 +3,10 @@ Presentation Tier: AuthController
 Bộ điều khiển xác thực tài khoản và hồ sơ người dùng (Pure OOP).
 Sinh mã từ Visual Paradigm: Không phụ thuộc Framework Web (FastAPI), không dùng DTO.
 """
-from typing import Optional, List, Tuple
-from ...domain.entities.user import User
-from ...domain.entities.order import Order
+
 from ...application.services.auth_service import AuthService
+from ...domain.entities.order import Order
+from ...domain.entities.user import User
 
 
 class AuthController:
@@ -15,7 +15,7 @@ class AuthController:
     def __init__(self, auth_service: AuthService):
         self.auth_service = auth_service
 
-    def login(self, username: str, password: str) -> Tuple[str, User]:
+    def login(self, username: str, password: str) -> tuple[str, User]:
         return self.auth_service.login(username=username, password=password)
 
     def register(
@@ -24,9 +24,9 @@ class AuthController:
         email: str,
         password: str,
         full_name: str,
-        phone: Optional[str] = None,
-        shipping_address: Optional[str] = None,
-    ) -> Tuple[str, User]:
+        phone: str | None = None,
+        shipping_address: str | None = None,
+    ) -> tuple[str, User]:
         return self.auth_service.register(
             username=username,
             email=email,
@@ -39,5 +39,5 @@ class AuthController:
     def get_profile(self, user_id: str) -> User:
         return self.auth_service.get_profile(user_id)
 
-    def get_user_orders(self, user_id: str) -> List[Order]:
+    def get_user_orders(self, user_id: str) -> list[Order]:
         return self.auth_service.get_user_orders(user_id)

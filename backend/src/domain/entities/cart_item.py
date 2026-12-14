@@ -4,44 +4,44 @@ Sản phẩm chọn mua tạm thời trong giỏ hàng.
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum.
 """
 
-from typing import Optional
-from datetime import datetime
+from datetime import UTC, datetime
+
 from src.domain.entities.product import Product
 
 
 class CartItem:
     def __init__(
         self,
-        cart_item_id: Optional[int] = None,
-        cart_id: Optional[int] = None,
-        product: Optional[Product] = None,
-        product_id: Optional[int] = None,
+        cart_item_id: int | None = None,
+        cart_id: int | None = None,
+        product: Product | None = None,
+        product_id: int | None = None,
         quantity: int = 1,
-        created_at: Optional[datetime] = None,
-        updated_at: Optional[datetime] = None,
+        created_at: datetime | None = None,
+        updated_at: datetime | None = None,
     ):
         self._cart_item_id = cart_item_id
         self._cart_id = cart_id
         self._product = product
         self._product_id = product_id or (product.product_id if product else None)
         self._quantity = max(1, quantity)
-        self._created_at = created_at or datetime.utcnow()
-        self._updated_at = updated_at or datetime.utcnow()
+        self._created_at = created_at or datetime.now(UTC).replace(tzinfo=None)
+        self._updated_at = updated_at or datetime.now(UTC).replace(tzinfo=None)
 
     @property
-    def cart_item_id(self) -> Optional[int]:
+    def cart_item_id(self) -> int | None:
         return self._cart_item_id
 
     @property
-    def cart_id(self) -> Optional[int]:
+    def cart_id(self) -> int | None:
         return self._cart_id
 
     @property
-    def product(self) -> Optional[Product]:
+    def product(self) -> Product | None:
         return self._product
 
     @property
-    def product_id(self) -> Optional[int]:
+    def product_id(self) -> int | None:
         return self._product_id
 
     @property
@@ -75,4 +75,4 @@ class CartItem:
         if new_qty < 1:
             raise ValueError("Số lượng mặt hàng trong giỏ phải lớn hơn 0")
         self._quantity = new_qty
-        self._updated_at = datetime.utcnow()
+        self._updated_at = datetime.now(UTC).replace(tzinfo=None)

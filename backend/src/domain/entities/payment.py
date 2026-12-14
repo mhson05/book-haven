@@ -4,20 +4,19 @@ Chứng từ ghi nhận dòng tiền thanh toán đơn hàng (VietQR / COD).
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - payment_method, status là chuỗi (string).
 """
 
-from typing import Optional
-from datetime import datetime
+from datetime import UTC, datetime
 
 
 class Payment:
     def __init__(
         self,
-        payment_id: Optional[int] = None,
+        payment_id: int | None = None,
         order_id: int = 0,
         payment_method: str = "VIETQR",
         amount: int = 0,
-        transaction_code: Optional[str] = None,
+        transaction_code: str | None = None,
         status: str = "PENDING",
-        paid_at: Optional[datetime] = None,
+        paid_at: datetime | None = None,
     ):
         self._payment_id = payment_id
         self._order_id = order_id
@@ -28,7 +27,7 @@ class Payment:
         self._paid_at = paid_at
 
     @property
-    def payment_id(self) -> Optional[int]:
+    def payment_id(self) -> int | None:
         return self._payment_id
 
     @property
@@ -44,7 +43,7 @@ class Payment:
         return self._amount
 
     @property
-    def transaction_code(self) -> Optional[str]:
+    def transaction_code(self) -> str | None:
         return self._transaction_code
 
     @property
@@ -52,7 +51,7 @@ class Payment:
         return self._status
 
     @property
-    def paid_at(self) -> Optional[datetime]:
+    def paid_at(self) -> datetime | None:
         return self._paid_at
 
     # Business Operations from UML
@@ -62,10 +61,10 @@ class Payment:
             return False
         return self._transaction_code == tx_code or self._transaction_code is None
 
-    def mark_as_paid(self, tx_code: Optional[str] = None) -> None:
+    def mark_as_paid(self, tx_code: str | None = None) -> None:
         """Đánh dấu thanh toán thành công và ghi nhận thời điểm khớp lệnh."""
         self._status = "SUCCESS"
-        self._paid_at = datetime.utcnow()
+        self._paid_at = datetime.now(UTC).replace(tzinfo=None)
         if tx_code:
             self._transaction_code = tx_code
 

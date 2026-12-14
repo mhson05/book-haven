@@ -4,31 +4,32 @@ Lớp con kế thừa từ Product đại diện cho sách in (250 đầu sách 
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - binding_type là string ('Paperback', 'Hardcover').
 """
 
-from typing import Dict, Any, Optional
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Any
+
 from src.domain.entities.product import Product
 
 
 class Book(Product):
     def __init__(
         self,
-        product_id: Optional[int] = None,
+        product_id: int | None = None,
         sku: str = "",
         name: str = "",
         unit_price: int = 0,
         weight_gram: int = 0,
         stock_on_hand: int = 0,
         stock_reserved: int = 0,
-        category_id: Optional[int] = None,
+        category_id: int | None = None,
         description: str = "",
         cover_image: str = "",
         is_active: bool = True,
         isbn13: str = "",
-        author_id: Optional[int] = None,
-        publisher_id: Optional[int] = None,
+        author_id: int | None = None,
+        publisher_id: int | None = None,
         publish_year: int = 2024,
         binding_type: str = "Paperback",
-        created_at: Optional[datetime] = None,
+        created_at: datetime | None = None,
     ):
         super().__init__(
             product_id=product_id,
@@ -55,11 +56,11 @@ class Book(Product):
         return self._isbn13
 
     @property
-    def author_id(self) -> Optional[int]:
+    def author_id(self) -> int | None:
         return self._author_id
 
     @property
-    def publisher_id(self) -> Optional[int]:
+    def publisher_id(self) -> int | None:
         return self._publisher_id
 
     @property
@@ -78,7 +79,7 @@ class Book(Product):
 
     def calculate_book_age(self) -> int:
         """Tính tuổi đời của sách so với năm hiện tại."""
-        current_year = datetime.utcnow().year
+        current_year = datetime.now(UTC).replace(tzinfo=None).year
         return max(0, current_year - self._publish_year)
 
     # Overridden Polymorphic Operations
@@ -87,7 +88,7 @@ class Book(Product):
             self._is_active and self.get_available_stock() > 0 and len(self._isbn13) > 0
         )
 
-    def get_specifications(self) -> Dict[str, Any]:
+    def get_specifications(self) -> dict[str, Any]:
         return {
             "kind": "BOOK",
             "isbn13": self._isbn13,

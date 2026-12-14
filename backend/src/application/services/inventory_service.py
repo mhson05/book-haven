@@ -5,9 +5,12 @@ và nghiệp vụ xuất kho/bàn giao giao vận Drone/GHN của Quản trị v
 Tuân thủ chuẩn UML Visual Paradigm: Nhận tham số nguyên thủy, trả về trực tiếp Domain Entity Product và Order.
 """
 
+import logging
 import uuid
-from datetime import datetime
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from typing import Any
+
+logger = logging.getLogger(__name__)
 
 from ...domain.entities.book import Book
 from ...domain.entities.order import Order
@@ -18,8 +21,8 @@ from ...domain.exceptions import (
     InvalidOrderStateException,
 )
 from ...infrastructure.database import DatabaseSession
-from ...infrastructure.repositories.product_repository import ProductRepository
 from ...infrastructure.repositories.order_repository import OrderRepository
+from ...infrastructure.repositories.product_repository import ProductRepository
 from ...infrastructure.repositories.user_repository import UserRepository
 from .loyalty_helper import award_loyalty_points_for_order
 
@@ -30,14 +33,14 @@ class InventoryService:
         session: DatabaseSession,
         product_repo: ProductRepository,
         order_repo: OrderRepository,
-        user_repo: Optional[UserRepository] = None,
+        user_repo: UserRepository | None = None,
     ):
         self.session = session
         self.product_repo = product_repo
         self.order_repo = order_repo
         self.user_repo = user_repo or UserRepository(session)
 
-    def get_catalog_meta(self) -> Dict[str, Any]:
+    def get_catalog_meta(self) -> dict[str, Any]:
         """Lấy danh sách thể loại, tác giả và nhà xuất bản phục vụ tạo sản phẩm mới."""
         return {
             "categories": self.product_repo.get_all_categories(),
@@ -56,11 +59,11 @@ class InventoryService:
         isbn13: str,
         publish_year: int = 2026,
         binding_type: str = "PAPERBACK",
-        author_id: Optional[int] = None,
-        publisher_id: Optional[int] = None,
+        author_id: int | None = None,
+        publisher_id: int | None = None,
         description: str = "",
         cover_image: str = "",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Tạo mới sản phẩm sách và gắn vào danh mục thông qua Category.add_product()."""
         self.session.begin_transaction()
         try:
@@ -105,9 +108,9 @@ class InventoryService:
                 "category_name": category.category_name,
                 "category_active_product_count": active_count,
             }
-        except Exception as e:
+        except Exception:
             self.session.rollback()
-            raise e
+            raise
 
     def restock(self, product_id: int, quantity: int) -> Product:
         """Thủ kho nhập thêm sản phẩm vào kho (UC12)."""
@@ -124,13 +127,11 @@ class InventoryService:
             self.product_repo.update_product_stock(product)
             self.session.commit()
             return product
-        except Exception as e:
+        except Exception:
             self.session.rollback()
-            raise e
+            raise
 
-    def cleanup_expired_reservations(
-        self, current_time: Optional[datetime] = None
-    ) -> int:
+    def cleanup_expired_reservations(self, current_time: datetime | None = None) -> int:
         """
         Background Worker định kỳ quét và giải phóng các bản ghi giữ chỗ quá hạn 15 phút (BR03).
         Hoàn trả lại tồn kho khả dụng cho khách hàng khác và hủy đơn hàng chưa thanh toán.
@@ -165,13 +166,11 @@ class InventoryService:
             self.session.commit()
             return released_count
 
-        except Exception as e:
+        except Exception:
             self.session.rollback()
-            raise e
+            raise
 
-    def dispatch_order(
-        self, order_id: int, carrier_name: Optional[str] = None
-    ) -> Order:
+    def dispatch_order(self, order_id: int, carrier_name: str | None = None) -> Order:
         """
         Thủ kho đóng gói và bàn giao bưu kiện cho Đối tác vận chuyển (Hanoi Drone hoặc GHN).
         Khởi tạo mã vận đơn (tracking_code), chuyển trạng thái sang SHIPPING và trả về đối tượng Order.
@@ -182,9 +181,7 @@ class InventoryService:
             if not order:
                 raise EntityNotFoundException("Order", str(order_id))
 
-            if order.status == "PAID":
-                order.transition_to("PACKED")
-            elif (
+            if order.status == "PAID" or (
                 order.status in ("PENDING_CASH", "AWAITING_PAYMENT")
                 and order.payment_method == "COD"
             ):
@@ -215,9 +212,9 @@ class InventoryService:
             self.session.commit()
             return order
 
-        except Exception as e:
+        except Exception:
             self.session.rollback()
-            raise e
+            raise
 
     def mark_delivered(self, order_id: int) -> Order:
         """Cập nhật đơn hàng đã giao thành công và trả về đối tượng Order."""
@@ -259,22 +256,22 @@ class InventoryService:
                     amount=order.final_amount,
                     transaction_code=f"COD_{order_id}_{int(datetime.now().timestamp())}",
                     status="SUCCESS",
-                    paid_at=datetime.utcnow(),
+                    paid_at=datetime.now(UTC).replace(tzinfo=None),
                 )
                 self.order_repo.save_payment_record(payment)
                 award_loyalty_points_for_order(self.user_repo, order)
 
             self.session.commit()
             return order
-        except Exception as e:
+        except Exception:
             self.session.rollback()
-            raise e
+            raise
 
-    def get_inventory_status(self) -> List[Dict[str, Any]]:
+    def get_inventory_status(self) -> list[dict[str, Any]]:
         """Lấy danh sách tất cả sản phẩm và trạng thái tồn kho thực tế / giữ chỗ / khả dụng."""
         return self.product_repo.get_inventory_status()
 
-    def delete_product(self, product_id: int) -> Dict[str, Any]:
+    def delete_product(self, product_id: int) -> dict[str, Any]:
         """Xóa hoặc ngừng kinh doanh sản phẩm khỏi danh mục."""
         self.session.begin_transaction()
         try:
@@ -300,13 +297,13 @@ class InventoryService:
                 "sku": product.sku,
                 "mode": res["mode"],
             }
-        except Exception as e:
+        except Exception:
             self.session.rollback()
-            raise e
+            raise
 
     def get_orders(
-        self, status: Optional[str] = None, limit: int = 50, offset: int = 0
-    ) -> List[Dict[str, Any]]:
+        self, status: str | None = None, limit: int = 50, offset: int = 0
+    ) -> list[dict[str, Any]]:
         """Lấy danh sách đơn hàng cho quản trị và tự động cập nhật đơn Drone hoàn tất."""
         orders = self.order_repo.get_all_orders(
             status=status, limit=limit, offset=offset
@@ -323,14 +320,14 @@ class InventoryService:
                     if (datetime.now() - updated_dt).total_seconds() >= 25:
                         self.mark_delivered(int(ord_dict["order_id"]))
                         ord_dict["status"] = "DELIVERED"
-                except Exception:
-                    pass
+                except (ValueError, TypeError, KeyError, RuntimeError) as err:
+                    logger.debug("Auto-deliver check skipped: %s", err)
         return orders
 
-    def count_orders(self, status: Optional[str] = None) -> int:
+    def count_orders(self, status: str | None = None) -> int:
         """Đếm tổng số đơn hàng theo trạng thái."""
         return self.order_repo.count_all_orders(status=status)
 
-    def get_revenue_report(self) -> Dict[str, Any]:
+    def get_revenue_report(self) -> dict[str, Any]:
         """Báo cáo doanh thu thực thu và top bán chạy (BR06)."""
         return self.order_repo.get_revenue_summary()

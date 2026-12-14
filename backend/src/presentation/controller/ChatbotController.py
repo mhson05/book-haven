@@ -3,8 +3,9 @@ Presentation Tier: ChatbotController
 Bộ điều khiển hội thoại Trợ lý ảo AI Bookie (RAG Chatbot) (Pure OOP).
 Sinh mã từ Visual Paradigm: Không phụ thuộc Framework Web (FastAPI), không dùng DTO.
 """
-from ...application.services.chatbot_service import ChatbotService
+
 from ...application.services.chatbot_result import ChatbotResult
+from ...application.services.chatbot_service import ChatbotService
 
 
 class ChatbotController:

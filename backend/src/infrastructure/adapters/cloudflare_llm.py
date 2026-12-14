@@ -5,7 +5,6 @@ Tích hợp trực tiếp dịch vụ suy luận trí tuệ nhân tạo Cloudfla
 """
 
 import os
-from typing import Optional
 
 import httpx
 
@@ -13,9 +12,9 @@ import httpx
 class CloudflareLLMAdapter:
     def __init__(
         self,
-        account_id: Optional[str] = None,
-        api_token: Optional[str] = None,
-        model: Optional[str] = None,
+        account_id: str | None = None,
+        api_token: str | None = None,
+        model: str | None = None,
     ):
         self.account_id = account_id or os.getenv("CF_ACCOUNT_ID", "")
         self.api_token = api_token or os.getenv("CF_API_TOKEN", "")

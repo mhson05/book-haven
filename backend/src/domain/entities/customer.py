@@ -5,7 +5,7 @@ Khớp 100% với Hình 4.3. KHÔNG dùng Enum.
 """
 
 from datetime import datetime
-from typing import Any, List, Optional
+from typing import Any
 
 from src.domain.entities.user import User
 
@@ -18,11 +18,11 @@ class Customer(User):
         password_hash: str = "",
         email: str = "",
         full_name: str = "",
-        phone: Optional[str] = None,
+        phone: str | None = None,
         role: str = "CUSTOMER",
         shipping_address: str = "",
         loyalty_points: int = 0,
-        created_at: Optional[datetime] = None,
+        created_at: datetime | None = None,
     ):
         super().__init__(
             user_id=user_id,
@@ -36,7 +36,7 @@ class Customer(User):
         )
         self._shipping_address = shipping_address
         self._loyalty_points = loyalty_points
-        self._order_history: List[Any] = []
+        self._order_history: list[Any] = []
 
     @property
     def shipping_address(self) -> str:
@@ -61,6 +61,6 @@ class Customer(User):
         """Kiểm tra điều kiện khách hàng được tạo đơn hàng (đã có địa chỉ giao hàng)."""
         return len(self._shipping_address.strip()) > 0
 
-    def get_order_history(self) -> List[Any]:
+    def get_order_history(self) -> list[Any]:
         """Xem lịch sử các đơn hàng đã đặt."""
         return self._order_history

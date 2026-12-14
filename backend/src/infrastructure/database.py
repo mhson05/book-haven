@@ -6,7 +6,6 @@ Khớp 100% với Listing 4.6 trong Báo cáo Thiết kế BookHaven.
 
 import os
 import sqlite3
-from typing import Optional
 
 DEFAULT_DB_PATH = os.path.join(
     os.path.dirname(__file__), "..", "..", "db", "bookhaven.db"

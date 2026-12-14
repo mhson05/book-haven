@@ -4,24 +4,24 @@ Lớp con kế thừa từ User đại diện cho Nhân viên nội bộ hiệu 
 Khớp 100% với Hình 4.3. KHÔNG dùng Enum - staff_role, department là chuỗi (string).
 """
 
-from typing import Optional, List
-from datetime import datetime
+from datetime import UTC, datetime
+
 from src.domain.entities.user import User
 
 
 class Staff(User):
     def __init__(
         self,
-        user_id: Optional[int] = None,
+        user_id: int | None = None,
         username: str = "",
         password_hash: str = "",
         email: str = "",
         full_name: str = "",
-        phone: Optional[str] = None,
+        phone: str | None = None,
         role: str = "STAFF",
         staff_role: str = "Warehouse Lead",
         department: str = "Logistics",
-        created_at: Optional[datetime] = None,
+        created_at: datetime | None = None,
     ):
         super().__init__(
             user_id=user_id,
@@ -35,7 +35,7 @@ class Staff(User):
         )
         self._staff_role = staff_role
         self._department = department
-        self._activity_logs: List[str] = []
+        self._activity_logs: list[str] = []
 
     @property
     def staff_role(self) -> str:
@@ -52,11 +52,9 @@ class Staff(User):
             return True
         if "INVENTORY" in permission_key and "Logistics" in self._department:
             return True
-        if "ORDER" in permission_key and "Sales" in self._department:
-            return True
-        return False
+        return bool("ORDER" in permission_key and "Sales" in self._department)
 
     def log_activity(self, action: str) -> None:
         """Ghi nhận nhật ký thao tác nghiệp vụ nội bộ."""
-        log_entry = f"[{datetime.utcnow().isoformat()}] Staff {self._username} ({self._staff_role}): {action}"
+        log_entry = f"[{datetime.now(UTC).replace(tzinfo=None).isoformat()}] Staff {self._username} ({self._staff_role}): {action}"
         self._activity_logs.append(log_entry)

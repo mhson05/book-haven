@@ -5,15 +5,14 @@ Khớp 100% với Hình 4.3. KHÔNG dùng Enum - product_kind_snapshot là strin
 """
 
 import json
-from typing import Optional
-from datetime import datetime
+from datetime import UTC, datetime
 
 
 class OrderItem:
     def __init__(
         self,
         order_item_id: int | None = None,
-        order_id: Optional[int] = None,
+        order_id: int | None = None,
         product_id: int = 0,
         product_name_snapshot: str = "",
         sku_snapshot: str = "",
@@ -32,14 +31,14 @@ class OrderItem:
         self._unit_price_at_purchase = unit_price_at_purchase
         self._quantity = quantity
         self._weight_gram_snapshot = weight_gram_snapshot
-        self._created_at = created_at or datetime.utcnow()
+        self._created_at = created_at or datetime.now(UTC).replace(tzinfo=None)
 
     @property
-    def order_item_id(self) -> Optional[int]:
+    def order_item_id(self) -> int | None:
         return self._order_item_id
 
     @property
-    def order_id(self) -> Optional[int]:
+    def order_id(self) -> int | None:
         return self._order_id
 
     @property
