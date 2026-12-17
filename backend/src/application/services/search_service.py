@@ -13,6 +13,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
+from ...domain.entities.book_embedding import BookEmbedding
 from ...infrastructure.adapters.image_hasher import ImageHasher
 from ...infrastructure.adapters.sentence_transformer_adapter import (
     SentenceTransformerAdapter,
@@ -209,13 +210,17 @@ class SearchService:
             vec_json = item["vector_json"]
             title = item.get("title", "")
             desc = item.get("description", "")
+            embedding = BookEmbedding(
+                product_id=book_id,
+                vector_json=vec_json,
+                model_name=item.get("model_name")
+                or "sentence-transformers/all-MiniLM-L6-v2",
+            )
             try:
-                doc_vec = json.loads(vec_json)
+                cos_sim = embedding.compute_cosine_similarity(query_vec)
             except (json.JSONDecodeError, TypeError) as err:
                 logger.debug("Skip invalid vector json for book %s: %s", book_id, err)
                 continue
-
-            cos_sim = sum(q * d for q, d in zip(query_vec, doc_vec))
 
             t_norm = normalize_vietnamese_tones(title)
             d_norm = normalize_vietnamese_tones(desc)
